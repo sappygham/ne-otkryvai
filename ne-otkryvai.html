@@ -1,0 +1,5215 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Не открывай, это я</title>
+  <meta name="description" content="Атмосферная 2D психологическая хоррор-игра на русском языке о Глебе, Лёне и голосе из темноты загородного дома." />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230c1015'/%3E%3Cpath d='M9 24V8h14v16H9z' fill='%2329201a' stroke='%23e2b96d' stroke-width='1.5'/%3E%3Ccircle cx='19.5' cy='16' r='1.7' fill='%23e2b96d'/%3E%3C/svg%3E" />
+  <style>
+/* «Не открывай, это я» — атмосферная 2D-хоррор палитра без внешних шрифтов и картинок */
+
+:root {
+  --bg-void: #080b0f;
+  --bg-panel: rgba(14, 17, 22, 0.92);
+  --bg-panel-solid: #11151b;
+  --surface-paper: #e5d8bd;
+  --surface-paper-edge: #c8b692;
+  --ink-light: #efe8da;
+  --ink-muted: #9da4ad;
+  --ink-dark: #251e18;
+  --amber: #e2b96d;
+  --amber-soft: rgba(226, 185, 109, 0.16);
+  --copper: #d98c48;
+  --iron: #b9c7d4;
+  --sage: #8fb27c;
+  --crimson: #b84a42;
+  --crimson-soft: rgba(184, 74, 66, 0.18);
+  --border-subtle: rgba(226, 206, 172, 0.18);
+  --border-strong: rgba(226, 206, 172, 0.34);
+  --font-serif: Georgia, "Times New Roman", "Liberation Serif", serif;
+  --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: var(--bg-void);
+  color: var(--ink-light);
+  font-family: var(--font-sans);
+  user-select: none;
+}
+
+.hidden {
+  display: none !important;
+}
+
+#game-canvas {
+  position: fixed;
+  inset: 0;
+  display: block;
+  width: 100vw;
+  height: 100vh;
+  cursor: crosshair;
+  background: var(--bg-void);
+}
+
+/* ===== Кнопка звука (всегда доступна в правом верхнем углу) ===== */
+.top-controls {
+  position: fixed;
+  top: 16px;
+  right: 16px;
+  z-index: 40;
+  display: flex;
+  gap: 8px;
+}
+
+.icon-btn {
+  appearance: none;
+  background: rgba(11, 14, 19, 0.84);
+  border: 1px solid var(--border-subtle);
+  color: var(--ink-light);
+  padding: 8px 13px;
+  border-radius: 6px;
+  font-size: 13px;
+  font-family: var(--font-sans);
+  cursor: pointer;
+  backdrop-filter: blur(6px);
+  transition: background 0.18s ease, border-color 0.18s ease, transform 0.12s ease;
+}
+
+.icon-btn:hover {
+  background: rgba(24, 29, 36, 0.94);
+  border-color: var(--border-strong);
+}
+
+.icon-btn:active {
+  transform: translateY(1px);
+}
+
+/* ===== Стартовый экран ===== */
+.overlay-screen {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background:
+    radial-gradient(ellipse at 50% 42%, rgba(18, 22, 29, 0.45) 0%, rgba(5, 7, 10, 0.92) 72%);
+  backdrop-filter: blur(2px);
+}
+
+.start-card {
+  max-width: 580px;
+  width: 100%;
+  text-align: center;
+  padding: 36px 32px 30px;
+  background: rgba(10, 13, 17, 0.78);
+  border: 1px solid var(--border-subtle);
+  border-radius: 10px;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
+}
+
+.start-kicker {
+  margin: 0 0 12px;
+  font-size: 12px;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--amber);
+  opacity: 0.85;
+}
+
+.start-title {
+  margin: 0 0 16px;
+  font-family: var(--font-serif);
+  font-size: clamp(32px, 5vw, 48px);
+  font-weight: 400;
+  line-height: 1.12;
+  letter-spacing: 0.02em;
+  color: #f4ece0;
+  text-shadow: 0 4px 28px rgba(0, 0, 0, 0.85);
+}
+
+.start-lead {
+  margin: 0 auto 26px;
+  max-width: 470px;
+  font-size: 15px;
+  line-height: 1.62;
+  color: #c2c5ca;
+}
+
+.controls-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px 18px;
+  margin: 0 auto 26px;
+  padding: 14px 16px;
+  max-width: 470px;
+  text-align: left;
+  background: rgba(255, 255, 255, 0.025);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  border-radius: 6px;
+  font-size: 13px;
+  color: var(--ink-muted);
+}
+
+.controls-grid span {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+kbd {
+  display: inline-block;
+  min-width: 24px;
+  padding: 2px 6px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  text-align: center;
+  color: var(--ink-light);
+  background: rgba(255, 255, 255, 0.07);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 4px;
+}
+
+/* ===== Кнопки ===== */
+.btn {
+  appearance: none;
+  border-radius: 6px;
+  padding: 12px 24px;
+  font-family: var(--font-sans);
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  cursor: pointer;
+  transition: background 0.18s ease, border-color 0.18s ease, transform 0.12s ease, opacity 0.18s ease;
+}
+
+.btn:active {
+  transform: translateY(1px);
+}
+
+.btn-primary {
+  background: var(--amber);
+  color: #16130d;
+  border: 1px solid #f2cf8c;
+}
+
+.btn-primary:hover {
+  background: #ecc77f;
+}
+
+.btn-start {
+  min-width: 200px;
+  font-size: 15px;
+  padding: 13px 32px;
+}
+
+.btn-danger {
+  background: rgba(162, 56, 48, 0.88);
+  color: #f8ece9;
+  border: 1px solid rgba(235, 130, 120, 0.45);
+}
+
+.btn-danger:hover {
+  background: rgba(186, 66, 57, 0.96);
+}
+
+.btn-ghost {
+  background: rgba(255, 255, 255, 0.05);
+  color: var(--ink-light);
+  border: 1px solid var(--border-subtle);
+}
+
+.btn-ghost:hover {
+  background: rgba(255, 255, 255, 0.1);
+  border-color: var(--border-strong);
+}
+
+/* ===== HUD ===== */
+.hud {
+  position: fixed;
+  inset: 0;
+  z-index: 15;
+  pointer-events: none;
+}
+
+.hud-top-left {
+  position: fixed;
+  top: 16px;
+  left: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-width: 340px;
+}
+
+.hud-objective-card {
+  background: rgba(10, 13, 18, 0.8);
+  border: 1px solid var(--border-subtle);
+  border-radius: 6px;
+  padding: 10px 14px;
+  backdrop-filter: blur(5px);
+}
+
+.hud-room-line {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 4px;
+  font-size: 11px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--amber);
+}
+
+.hud-objective-text {
+  font-size: 13px;
+  line-height: 1.4;
+  color: #ebe3d3;
+}
+
+.hud-keys-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.hud-chip {
+  font-size: 11px;
+  font-weight: 600;
+  padding: 4px 9px;
+  border-radius: 4px;
+  background: rgba(14, 17, 22, 0.85);
+  border: 1px solid var(--border-subtle);
+  letter-spacing: 0.03em;
+}
+
+.chip-copper {
+  color: #f0b175;
+  border-color: rgba(217, 140, 72, 0.45);
+}
+
+.chip-iron {
+  color: #d6e2ec;
+  border-color: rgba(185, 199, 212, 0.45);
+}
+
+.chip-power {
+  color: #a9d98f;
+  border-color: rgba(143, 178, 124, 0.5);
+}
+
+.hud-bottom-left {
+  position: fixed;
+  bottom: 16px;
+  left: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 224px;
+  padding: 11px 13px;
+  background: rgba(10, 13, 18, 0.8);
+  border: 1px solid var(--border-subtle);
+  border-radius: 6px;
+  backdrop-filter: blur(5px);
+}
+
+.meter-row {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.meter-head {
+  display: flex;
+  justify-content: space-between;
+  font-size: 11px;
+  color: var(--ink-muted);
+}
+
+.meter-track {
+  height: 6px;
+  width: 100%;
+  border-radius: 99px;
+  background: rgba(255, 255, 255, 0.1);
+  overflow: hidden;
+}
+
+.meter-fill {
+  height: 100%;
+  border-radius: 99px;
+  transition: width 0.08s linear;
+}
+
+.meter-fill.battery {
+  background: linear-gradient(90deg, #cf9d49, #f2d287);
+}
+
+.meter-fill.battery.low {
+  background: #d45b4e;
+}
+
+.meter-fill.stamina {
+  background: linear-gradient(90deg, #6b8896, #a7c2cf);
+}
+
+.meter-fill.stamina.exhausted {
+  background: #946662;
+}
+
+.hud-meta-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding-top: 4px;
+  border-top: 1px solid rgba(255, 255, 255, 0.06);
+  font-size: 11px;
+  color: var(--ink-muted);
+}
+
+.composure-dots {
+  display: flex;
+  gap: 5px;
+}
+
+.composure-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+}
+
+.composure-dot.active {
+  background: var(--amber);
+  border-color: #f3d28f;
+}
+
+/* Шёпот мимика / стук по краю экрана */
+.whisper-overlay {
+  position: fixed;
+  top: 42%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  max-width: 360px;
+  padding: 10px 18px;
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-size: 17px;
+  line-height: 1.4;
+  text-align: center;
+  color: rgba(235, 224, 214, 0.9);
+  text-shadow: 0 2px 18px rgba(0, 0, 0, 0.95);
+  letter-spacing: 0.02em;
+  pointer-events: none;
+}
+
+.whisper-overlay.side-left {
+  left: 18%;
+  transform: translate(0, -50%);
+  text-align: left;
+}
+
+.whisper-overlay.side-right {
+  left: auto;
+  right: 18%;
+  transform: translate(0, -50%);
+  text-align: right;
+}
+
+/* Нижний тост */
+.toast {
+  position: fixed;
+  bottom: 24px;
+  left: 50%;
+  transform: translateX(-50%);
+  min-width: 240px;
+  max-width: 440px;
+  padding: 10px 18px;
+  border-radius: 6px;
+  text-align: center;
+  background: rgba(11, 14, 19, 0.9);
+  border: 1px solid var(--border-subtle);
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.55);
+  pointer-events: none;
+}
+
+.toast[data-tone="key"] {
+  border-color: rgba(217, 140, 72, 0.55);
+}
+
+.toast[data-tone="warn"] {
+  border-color: rgba(184, 74, 66, 0.65);
+}
+
+.toast[data-tone="power"] {
+  border-color: rgba(143, 178, 124, 0.65);
+}
+
+.toast[data-tone="clue"] {
+  border-color: rgba(226, 185, 109, 0.55);
+}
+
+.toast-title {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ink-light);
+}
+
+.toast-sub {
+  margin-top: 2px;
+  font-size: 12px;
+  color: #b7bdc5;
+}
+
+/* ===== Модальные окна ===== */
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 35;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(4, 6, 9, 0.78);
+  backdrop-filter: blur(4px);
+}
+
+.modal-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.modal-close {
+  appearance: none;
+  background: transparent;
+  border: 1px solid var(--border-subtle);
+  color: var(--ink-light);
+  border-radius: 5px;
+  padding: 4px 10px;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.modal-close:hover {
+  border-color: var(--border-strong);
+  background: rgba(255, 255, 255, 0.06);
+}
+
+/* Телефон */
+.phone-frame {
+  width: min(440px, 100%);
+  max-height: 82vh;
+  display: flex;
+  flex-direction: column;
+  background: #10141a;
+  border: 2px solid #2a313a;
+  border-radius: 18px;
+  padding: 16px 18px 18px;
+  box-shadow: 0 28px 70px rgba(0, 0, 0, 0.8);
+}
+
+.phone-status {
+  display: flex;
+  justify-content: space-between;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: #8f9aa6;
+  margin-bottom: 10px;
+}
+
+.phone-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  margin-bottom: 14px;
+}
+
+.phone-tab {
+  appearance: none;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  color: var(--ink-muted);
+  border-radius: 6px;
+  padding: 7px 6px;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.phone-tab.active {
+  background: var(--amber-soft);
+  border-color: rgba(226, 185, 109, 0.48);
+  color: var(--ink-light);
+}
+
+.phone-body {
+  overflow-y: auto;
+  padding-right: 4px;
+  max-height: 54vh;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(226, 206, 172, 0.28) rgba(255, 255, 255, 0.04);
+}
+
+.phone-body::-webkit-scrollbar,
+.dialogue-log::-webkit-scrollbar,
+.ending-card::-webkit-scrollbar {
+  width: 6px;
+}
+
+.phone-body::-webkit-scrollbar-track,
+.dialogue-log::-webkit-scrollbar-track,
+.ending-card::-webkit-scrollbar-track {
+  background: rgba(255, 255, 255, 0.03);
+  border-radius: 99px;
+}
+
+.phone-body::-webkit-scrollbar-thumb,
+.dialogue-log::-webkit-scrollbar-thumb,
+.ending-card::-webkit-scrollbar-thumb {
+  background: rgba(226, 206, 172, 0.26);
+  border-radius: 99px;
+}
+
+.phone-body::-webkit-scrollbar-thumb:hover,
+.dialogue-log::-webkit-scrollbar-thumb:hover,
+.ending-card::-webkit-scrollbar-thumb:hover {
+  background: rgba(226, 206, 172, 0.42);
+}
+
+.chat-list {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.chat-bubble {
+  max-width: 88%;
+  padding: 9px 12px;
+  border-radius: 10px;
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.chat-bubble.from-lyonya {
+  align-self: flex-start;
+  background: #1d242e;
+  border: 1px solid rgba(155, 180, 204, 0.14);
+}
+
+.chat-bubble.from-gleb {
+  align-self: flex-end;
+  background: #2b3228;
+  border: 1px solid rgba(155, 185, 130, 0.18);
+}
+
+.chat-bubble.from-system {
+  align-self: center;
+  background: transparent;
+  color: #8f969e;
+  font-size: 11px;
+  text-align: center;
+}
+
+.chat-bubble.corrupted {
+  border-color: rgba(184, 74, 66, 0.42);
+}
+
+.chat-meta {
+  font-size: 10px;
+  color: #8f99a3;
+  margin-bottom: 3px;
+}
+
+.clue-list,
+.task-list {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.clue-card {
+  padding: 10px 12px;
+  border-radius: 7px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.07);
+}
+
+.clue-card.found {
+  border-color: rgba(226, 185, 109, 0.35);
+  background: rgba(226, 185, 109, 0.05);
+}
+
+.clue-head {
+  display: flex;
+  justify-content: space-between;
+  font-size: 12px;
+  margin-bottom: 4px;
+  color: var(--ink-light);
+}
+
+.clue-head span {
+  color: var(--amber);
+  font-size: 11px;
+}
+
+.clue-fact {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.45;
+  color: #d6cfc2;
+}
+
+.clue-muted {
+  margin: 0;
+  font-size: 12px;
+  color: #7d858e;
+}
+
+.task-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  padding: 9px 11px;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.03);
+  font-size: 13px;
+  line-height: 1.4;
+  color: #cfd4da;
+}
+
+.task-item.done {
+  color: #8ea97d;
+  text-decoration: line-through;
+  opacity: 0.78;
+}
+
+.task-mark {
+  font-weight: 700;
+  color: var(--amber);
+}
+
+/* Записка / улика */
+.note-card {
+  width: min(500px, 100%);
+  padding: 26px 28px 22px;
+  background: linear-gradient(180deg, #eadfc7 0%, #dcd0b4 100%);
+  color: var(--ink-dark);
+  border: 1px solid var(--surface-paper-edge);
+  border-radius: 4px;
+  box-shadow: 0 26px 68px rgba(0, 0, 0, 0.78);
+}
+
+.note-card .modal-close {
+  color: #3d3228;
+  border-color: rgba(37, 30, 24, 0.25);
+}
+
+.note-loc {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.16em;
+  color: #6e5a42;
+  margin-bottom: 4px;
+}
+
+.note-title {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: 24px;
+  color: #211912;
+}
+
+.note-content p {
+  font-family: var(--font-serif);
+  font-size: 16px;
+  line-height: 1.58;
+  margin: 0 0 12px;
+}
+
+.note-fact {
+  margin-top: 14px;
+  padding: 10px 12px;
+  background: rgba(37, 30, 24, 0.08);
+  border-left: 3px solid #7f5d37;
+  font-size: 13px;
+  font-weight: 600;
+  color: #36281c;
+}
+
+/* Финальный диалог у застеклённой двери */
+.dialogue-card {
+  width: min(640px, 100%);
+  max-height: 88vh;
+  display: flex;
+  flex-direction: column;
+  padding: 24px 26px;
+  background: #10141a;
+  border: 1px solid var(--border-strong);
+  border-radius: 10px;
+  box-shadow: 0 28px 80px rgba(0, 0, 0, 0.85);
+}
+
+.dialogue-title {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: 22px;
+  font-weight: 400;
+}
+
+.dialogue-log {
+  overflow-y: auto;
+  max-height: 36vh;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  padding: 12px;
+  margin-bottom: 14px;
+  background: rgba(0, 0, 0, 0.28);
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  border-radius: 6px;
+}
+
+.dlg-msg {
+  font-size: 13.5px;
+  line-height: 1.5;
+  padding: 8px 11px;
+  border-radius: 6px;
+}
+
+.dlg-msg.from-mimic {
+  background: rgba(38, 44, 54, 0.72);
+  border-left: 2px solid #8ea8bd;
+}
+
+.dlg-msg.from-player {
+  background: rgba(54, 50, 42, 0.6);
+  border-left: 2px solid var(--amber);
+}
+
+.dlg-msg.from-thought {
+  font-style: italic;
+  font-size: 12.5px;
+  color: #e6bd82;
+  background: rgba(226, 185, 109, 0.07);
+}
+
+.dialogue-questions {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 7px;
+  margin-bottom: 14px;
+}
+
+.dlg-q-btn {
+  appearance: none;
+  text-align: left;
+  padding: 9px 13px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  color: var(--ink-light);
+  border-radius: 6px;
+  font-size: 13px;
+  cursor: pointer;
+  transition: background 0.16s ease, border-color 0.16s ease;
+}
+
+.dlg-q-btn:hover:not(:disabled) {
+  background: rgba(226, 185, 109, 0.12);
+  border-color: rgba(226, 185, 109, 0.45);
+}
+
+.dlg-q-btn.clue-linked:not(:disabled) {
+  border-color: rgba(226, 185, 109, 0.36);
+}
+
+.dlg-q-btn.asked,
+.dlg-q-btn:disabled {
+  opacity: 0.42;
+  cursor: default;
+}
+
+.dialogue-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 10px;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+/* ===== Экран концовки ===== */
+.ending-card {
+  width: min(600px, 100%);
+  max-height: 90vh;
+  overflow-y: auto;
+  padding: 34px 32px 28px;
+  background: rgba(11, 14, 19, 0.94);
+  border: 1px solid var(--border-subtle);
+  border-radius: 10px;
+  box-shadow: 0 28px 80px rgba(0, 0, 0, 0.85);
+}
+
+#ending-screen[data-tone="good"] .ending-card {
+  border-color: rgba(226, 185, 109, 0.45);
+  background: linear-gradient(180deg, rgba(28, 25, 19, 0.95) 0%, rgba(12, 14, 18, 0.96) 100%);
+}
+
+#ending-screen[data-tone="bad"] .ending-card {
+  border-color: rgba(184, 74, 66, 0.5);
+  background: linear-gradient(180deg, rgba(30, 14, 15, 0.95) 0%, rgba(10, 11, 14, 0.97) 100%);
+}
+
+#ending-screen[data-tone="alone"] .ending-card {
+  border-color: rgba(128, 154, 178, 0.42);
+  background: linear-gradient(180deg, rgba(16, 22, 29, 0.95) 0%, rgba(9, 12, 16, 0.97) 100%);
+}
+
+.ending-badge {
+  font-size: 11px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--amber);
+  margin-bottom: 10px;
+}
+
+.ending-title {
+  margin: 0 0 8px;
+  font-family: var(--font-serif);
+  font-size: clamp(28px, 4.5vw, 40px);
+  font-weight: 400;
+}
+
+.ending-subtitle {
+  margin: 0 0 20px;
+  font-style: italic;
+  font-family: var(--font-serif);
+  font-size: 16px;
+  color: #b7bec6;
+}
+
+.ending-text p {
+  margin: 0 0 13px;
+  font-size: 14.5px;
+  line-height: 1.65;
+  color: #e4ddd0;
+}
+
+.ending-stats {
+  margin: 18px 0 22px;
+  padding-top: 12px;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  font-size: 12.5px;
+  color: var(--ink-muted);
+}
+
+@media (max-width: 640px) {
+  .controls-grid {
+    grid-template-columns: 1fr;
+  }
+  .hud-bottom-left {
+    width: 190px;
+  }
+  .whisper-overlay.side-left,
+  .whisper-overlay.side-right {
+    left: 50%;
+    right: auto;
+    transform: translate(-50%, -50%);
+    text-align: center;
+  }
+}
+
+</style>
+</head>
+<body>
+  <canvas id="game-canvas" aria-label="Игровое поле"></canvas>
+
+  <!-- Постоянные кнопки в углу экрана -->
+  <div class="top-controls">
+    <button id="btn-phone" class="icon-btn" type="button" title="Открыть телефон (Tab / I)">📱 Телефон</button>
+    <button id="btn-mute" class="icon-btn" type="button" aria-pressed="false" title="Включить или выключить звук (M)">🔊 Звук вкл</button>
+  </div>
+
+  <!-- Стартовый экран -->
+  <section id="start-screen" class="overlay-screen" aria-label="Начало игры">
+    <div class="start-card">
+      <p class="start-kicker">Психологический хоррор • Загородный дом</p>
+      <h1 class="start-title">Не открывай, это я</h1>
+      <p class="start-lead">
+        Ночью начинается гроза и гаснет свет. Глеб просыпается в спальне один: на кровати осталась лишь тёплая куртка Лёни и разряжающийся телефон. Из темноты дома уже зовёт знакомый голос — но действительно ли это он?
+      </p>
+      <div class="controls-grid">
+        <span><kbd>WASD</kbd> / <kbd>↑↓←→</kbd> Движение</span>
+        <span><kbd>Мышь</kbd> Направление фонарика</span>
+        <span><kbd>F</kbd> / клик — Вкл/выкл свет</span>
+        <span><kbd>E</kbd> Двери, улики, укрытия</span>
+        <span><kbd>Shift</kbd> Быстрый шаг (громче)</span>
+        <span><kbd>Tab</kbd> / <kbd>I</kbd> Телефон и улики</span>
+      </div>
+      <button id="btn-start" class="btn btn-primary btn-start" type="button">Начать</button>
+    </div>
+  </section>
+
+  <!-- Минималистичный HUD -->
+  <div id="hud" class="hud hidden">
+    <div class="hud-top-left">
+      <div class="hud-objective-card">
+        <div class="hud-room-line">
+          <span id="hud-room">Спальня</span>
+          <span>Улики: <strong id="hud-clues">0 / 6</strong></span>
+        </div>
+        <div id="hud-objective" class="hud-objective-text">Осмотрите куртку Лёни и телефон у кровати</div>
+      </div>
+      <div id="hud-keys" class="hud-keys-row"></div>
+    </div>
+
+    <div class="hud-bottom-left">
+      <div class="meter-row">
+        <div class="meter-head">
+          <span>Фонарик</span>
+          <span id="hud-battery-pct">100%</span>
+        </div>
+        <div class="meter-track">
+          <div id="hud-battery-bar" class="meter-fill battery" style="width: 100%"></div>
+        </div>
+      </div>
+      <div class="meter-row">
+        <div class="meter-head">
+          <span>Выносливость</span>
+        </div>
+        <div class="meter-track">
+          <div id="hud-stamina-bar" class="meter-fill stamina" style="width: 100%"></div>
+        </div>
+      </div>
+      <div class="hud-meta-row">
+        <span>Выдержка</span>
+        <div id="hud-composure" class="composure-dots"></div>
+      </div>
+    </div>
+
+    <div id="whisper-overlay" class="whisper-overlay hidden"></div>
+
+    <div id="toast" class="toast hidden" data-tone="neutral">
+      <div id="toast-title" class="toast-title"></div>
+      <div id="toast-sub" class="toast-sub"></div>
+    </div>
+  </div>
+
+  <!-- Телефон: переписка, улики и задачи -->
+  <div id="phone-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="Телефон Глеба">
+    <div class="phone-frame">
+      <div class="phone-status">
+        <span>НЕТ СЕТИ • 22:12</span>
+        <span>11% ▮</span>
+      </div>
+      <div class="modal-header">
+        <strong>Телефон Глеба</strong>
+        <button id="btn-phone-close" class="modal-close" type="button">Закрыть [Esc]</button>
+      </div>
+      <div class="phone-tabs">
+        <button class="phone-tab active" type="button" data-phone-tab="chat">Переписка</button>
+        <button class="phone-tab" type="button" data-phone-tab="clues">Улики</button>
+        <button class="phone-tab" type="button" data-phone-tab="tasks">Задачи</button>
+      </div>
+      <div id="phone-body" class="phone-body"></div>
+    </div>
+  </div>
+
+  <!-- Чтение записки / найденной улики -->
+  <div id="note-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="Записка">
+    <div class="note-card">
+      <div class="modal-header">
+        <div>
+          <div id="note-location" class="note-loc"></div>
+          <h2 id="note-title" class="note-title"></h2>
+        </div>
+        <button id="btn-note-close" class="modal-close" type="button">Закрыть [E]</button>
+      </div>
+      <div id="note-content" class="note-content"></div>
+      <div id="note-fact" class="note-fact"></div>
+    </div>
+  </div>
+
+  <!-- Финальная проверка у застеклённой двери на веранде -->
+  <div id="dialogue-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="Разговор у двери">
+    <div class="dialogue-card">
+      <div class="modal-header">
+        <h2 class="dialogue-title">Силуэт за застеклённой дверью</h2>
+        <button id="btn-dialogue-close" class="modal-close" type="button">Отойти [Esc]</button>
+      </div>
+      <div id="dialogue-log" class="dialogue-log"></div>
+      <div id="dialogue-questions" class="dialogue-questions"></div>
+      <div id="dialogue-actions" class="dialogue-actions"></div>
+    </div>
+  </div>
+
+  <!-- Экран концовки -->
+  <section id="ending-screen" class="overlay-screen hidden" data-tone="good" aria-label="Финал">
+    <div class="ending-card">
+      <div id="ending-badge" class="ending-badge"></div>
+      <h2 id="ending-title" class="ending-title"></h2>
+      <p id="ending-subtitle" class="ending-subtitle"></p>
+      <div id="ending-text" class="ending-text"></div>
+      <div id="ending-stats" class="ending-stats"></div>
+      <button id="btn-restart" class="btn btn-primary" type="button">Сыграть ещё раз</button>
+    </div>
+  </section>
+
+  <script>
+(() => {
+'use strict';
+/* ===== src/state.js ===== */
+// Общее состояние и константы игры «Не открывай, это я»
+
+const TILE_SIZE = 48;
+const MAP_COLS = 32;
+const MAP_ROWS = 22;
+const WORLD_WIDTH = MAP_COLS * TILE_SIZE;
+const WORLD_HEIGHT = MAP_ROWS * TILE_SIZE;
+
+const GAME_PHASE = {
+  START: 'start',
+  PLAYING: 'playing',
+  PAUSED: 'paused',
+  NOTE: 'note',
+  PHONE: 'phone',
+  DIALOGUE: 'dialogue',
+  CAUGHT_FLASH: 'caught_flash',
+  ENDING: 'ending',
+};
+
+const INITIAL_KEYS = {
+  copper: false, // Ключ от кладовки (кухня)
+  iron: false,   // Ключ от веранды (ванная)
+};
+
+function createInitialState() {
+  return {
+    phase: GAME_PHASE.START,
+    previousPhase: GAME_PHASE.PLAYING,
+    time: 0,
+    elapsedRunTime: 0,
+    introBannerTimer: 0,
+    endingId: null,
+    caughtByMimic: false,
+    caughtFlashTimer: 0,
+    screenShake: 0,
+    damageFlash: 0,
+    stunCooldown: 0,
+    composure: 2, // Глеб может один раз вырваться/отшатнуть мимика вспышкой
+    maxComposure: 2,
+
+    player: {
+      x: 6.6 * TILE_SIZE,
+      y: 5.4 * TILE_SIZE,
+      radius: 13,
+      angle: -2.2,
+      targetAngle: -2.2,
+      speedWalk: 122,
+      speedSprint: 196,
+      vx: 0,
+      vy: 0,
+      isMoving: false,
+      isSprinting: false,
+      stepTimer: 0,
+      bobPhase: 0,
+      stamina: 100,
+      maxStamina: 100,
+      exhausted: false,
+      flashlightOn: true,
+      battery: 100,
+      maxBattery: 100,
+      flashlightFlicker: 1,
+      flashlightRange: 300,
+      flashlightHalfAngle: 0.44, // ~50° полный конус
+      hidingInId: null,
+      hideCooldown: 0,
+      preHideX: 6.6 * TILE_SIZE,
+      preHideY: 5.4 * TILE_SIZE,
+      currentRoom: 'bedroom',
+      noiseLevel: 0, // 0..1
+      footstepParity: 0,
+    },
+
+    camera: {
+      x: 6.6 * TILE_SIZE,
+      y: 5.4 * TILE_SIZE,
+    },
+
+    progress: {
+      keys: { ...INITIAL_KEYS },
+      powerOn: false,
+      checkedJacket: false,
+      unlockedPantry: false,
+      unlockedVeranda: false,
+      mimicAwakened: false,
+      mimicExposed: false,
+      realLyonyaAnswered: false,
+      dialogueAskedIds: [],
+      dialogueStarted: false,
+      cluesFound: [], // массив id улик
+      pickupsTaken: [], // массив id батареек/ключей
+      notesRead: [],
+    },
+
+    // Система напряжения и атмосферных событий
+    atmosphere: {
+      tension: 0.14,       // 0..1
+      darknessTime: 0,     // сколько секунд в полной темноте
+      lightningFlash: 0,   // 0..1
+      nextLightning: 6.5,  // сек до следующей молнии
+      thunderPending: -1,  // таймер до раската грома
+      thunderIntensity: 0.7,
+      bedroomNightlight: 1, // постепенно гаснет после начала
+      whisperText: '',
+      whisperTimer: 0,
+      whisperSide: 1,      // -1 слева, 1 справа
+      edgeShadowAlpha: 0,
+      knockText: '',
+      knockTimer: 0,
+      knockX: 0,
+      knockY: 0,
+    },
+
+    // Мимик
+    mimic: {
+      active: false,
+      x: 18.6 * TILE_SIZE,
+      y: 16.6 * TILE_SIZE,
+      radius: 14,
+      angle: Math.PI,
+      state: 'dormant', // dormant | patrol | investigate | chase | knock | stunned | retreating
+      stateTimer: 0,
+      targetX: 18.6 * TILE_SIZE,
+      targetY: 16.6 * TILE_SIZE,
+      path: [],
+      pathRecalcTimer: 0,
+      speedPatrol: 68,
+      speedInvestigate: 96,
+      speedChase: 132,
+      lastSeenPlayerX: 0,
+      lastSeenPlayerY: 0,
+      awareness: 0,       // 0..1
+      whisperCooldown: 7,
+      knockCooldown: 11,
+      stunTimer: 0,
+      alpha: 1,
+      swayPhase: 0,
+      trail: [],
+      lastKnownRoom: 'kitchen',
+      sawHideSpotId: null,
+      verandaSilhouette: false, // стоит за стеклом веранды в финале
+    },
+
+    // Сообщения / уведомления в нижней части экрана
+    toast: {
+      text: '',
+      subtext: '',
+      timer: 0,
+      maxTimer: 4,
+      tone: 'neutral', // neutral | clue | key | warn | power
+    },
+
+    // Текущая открытая записка
+    activeNote: null,
+    activePhoneTab: 'chat', // chat | clues | tasks
+
+    // Ввод
+    input: {
+      keys: new Set(),
+      mouseScreenX: 640,
+      mouseScreenY: 360,
+      hasMouseMoved: false,
+    },
+
+    // Ближайший интерактивный объект
+    nearestInteractable: null,
+
+    // Звук
+    muted: false,
+    audioReady: false,
+
+    // Текущая комната (для UI)
+    roomToastTimer: 0,
+    roomDisplayName: 'Спальня',
+  };
+}
+
+function getObjectiveText(state) {
+  const { progress } = state;
+  if (!progress.checkedJacket) {
+    return 'Осмотрите куртку Лёни и телефон у кровати';
+  }
+  if (!progress.powerOn && !progress.keys.copper) {
+    return 'Найдите медный ключ от кладовки (ищите на кухне)';
+  }
+  if (!progress.powerOn && progress.keys.copper && !progress.unlockedPantry) {
+    return 'Откройте кладовку медным ключом и включите щиток';
+  }
+  if (!progress.powerOn && progress.unlockedPantry) {
+    return 'Включите электрощиток в кладовке';
+  }
+  if (!progress.keys.iron) {
+    return 'Найдите железный ключ от веранды (проверьте ванную)';
+  }
+  if (!progress.unlockedVeranda) {
+    return 'Откройте веранду железным ключом (восток от коридора)';
+  }
+  if (!progress.mimicExposed) {
+    return 'Проверьте силуэт за стеклянной дверью на веранде';
+  }
+  return 'Заберите настоящего Лёню из боковой ниши веранды';
+}
+
+function getTaskChecklist(state) {
+  const { progress } = state;
+  return [
+    {
+      id: 'jacket',
+      done: progress.checkedJacket,
+      label: 'Осмотреть куртку Лёни и проверить переписку',
+    },
+    {
+      id: 'copper',
+      done: progress.keys.copper,
+      label: 'Найти медный ключ от кладовки (кухня)',
+    },
+    {
+      id: 'power',
+      done: progress.powerOn,
+      label: 'Восстановить электричество (щиток в кладовке)',
+    },
+    {
+      id: 'iron',
+      done: progress.keys.iron,
+      label: 'Найти железный ключ от веранды (ванная)',
+    },
+    {
+      id: 'veranda',
+      done: progress.unlockedVeranda,
+      label: 'Выйти на веранду и добраться до выхода',
+    },
+    {
+      id: 'verify',
+      done: progress.mimicExposed,
+      label: 'Распознать, кто настоящий Лёня, по общим деталям',
+    },
+  ];
+}
+
+
+/* ===== src/story.js ===== */
+// Сюжет, улики, переписка, записки, финальный диалог-проверка и концовки
+
+const CLUE_LIST = [
+  {
+    id: 'jacket_phone',
+    title: 'Куртка и экран телефона',
+    location: 'Спальня',
+    shortHint: 'Прозвище «Сонный ёж», имбирный чай и пароль «Синий термос».',
+    body: [
+      'Куртка Лёни ещё тёплая. В кармане — смятый чек из придорожной пекарни и бумажка от чая с имбирём и лимоном.',
+      'Он терпеть не может горький чёрный кофе. А тебя уже третий год зовёт только «Сонный ёж».',
+      'На заблокированном экране мигает старая заметка: «Если разрядится телефон и разойдёмся — пароль: Синий термос».',
+    ],
+    keyFact: 'Прозвище: «Сонный ёж» • Напиток: имбирный чай • Пароль: «Синий термос»',
+  },
+  {
+    id: 'photo_vyborg',
+    title: 'Полароид из первой зимы',
+    location: 'Гостиная',
+    shortHint: 'Выборг, ноябрь — варежка в луже и чужой шарф.',
+    body: [
+      'Слегка помятый снимок со стола: серая набережная, мокрый снег, вы вдвоём жмуритесь от ветра.',
+      'На обороте неровный почерк Лёни синей ручкой: «Выборг, ноябрь. Ты уронил варежку в лужу, а я отдал свой шарф — и понял, что пропал».',
+    ],
+    keyFact: 'Первая поездка: Выборг, ноябрь (НЕ Сочи и НЕ Казань)',
+  },
+  {
+    id: 'tenant_note',
+    title: 'Вырванная страница у двери',
+    location: 'Коридор',
+    shortHint: 'Оно не помнит запахи и мелкие ошибки — проверяй трижды.',
+    body: [
+      'Бумага пахнет сыростью, буквы скачут от спешки:',
+      '«Если свет погаснет — не беги сразу к голосу. Оно слышит имена и повторяет ласковые слова, но не знает, как звучит тепло.',
+      'Спрашивай про то, чего нет в чужих словах: даты, песни, старые прозвища. Если ответ гладкий, но чуть мимо — держи дверь закрытой».',
+    ],
+    keyFact: 'Совет жильца: не верь гладким фразам, лови неточности',
+  },
+  {
+    id: 'headphones_song',
+    title: 'Наушники на кухонном столе',
+    location: 'Кухня',
+    shortHint: 'Песня «Тихий причал» — включаете её, когда печёте оладьи ночью.',
+    body: [
+      'Один наушник лежит на столе рядом с пустой кружкой из-под имбирного чая. Внутри ещё тихо шипит плеер.',
+      'На экране застыло название трека: «Тихий причал». Вы всегда ставите его, когда печёте оладьи в два ночи и смеётесь над подгоревшим первым блином.',
+    ],
+    keyFact: 'Любимая песня: «Тихий причал» (оладьи ночью)',
+  },
+  {
+    id: 'fox_keychain',
+    title: 'Медный брелок-лиса',
+    location: 'Ванная',
+    shortHint: 'Шрам у Лёни над левой бровью (от детского велосипеда).',
+    body: [
+      'На краю раковины блестит потёртая медная лиса — её Лёня купил тебе на блошином рынке. К колечку прилипла пара его ресниц и капля воды.',
+      'Ты машинально вспоминаешь его лицо в зеркале по утрам: тонкий белый шрам над ЛЕВОЙ бровью, подарок старого велосипеда и асфальта во дворе.',
+    ],
+    keyFact: 'Шрам Лёни: над ЛЕВОЙ бровью (от велосипеда)',
+  },
+  {
+    id: 'pantry_diary',
+    title: 'Запись на щитке',
+    location: 'Кладовка',
+    shortHint: 'Оно боится прямого света. Настоящий человек прячется тихо.',
+    body: [
+      'На внутренней стороне дверцы электрощитка кто-то нацарапал карандашом:',
+      '«Тот, кто снаружи у стекла, всегда громкий и умоляет открыть. Настоящий сидит тихо, в тесной нише, и боится позвать вслух.',
+      'Оно не выносит яркого луча в лицо. Как только свет вернётся — беги к веранде, но не открывай первую дверь вслепую».',
+    ],
+    keyFact: 'У стеклянной двери — приманка. Настоящий прячется тихо.',
+  },
+];
+
+const CLUES_BY_ID = Object.fromEntries(CLUE_LIST.map((c) => [c.id, c]));
+
+const PHONE_MESSAGES = [
+  {
+    from: 'lyonya',
+    time: '21:14',
+    text: 'Доехали наконец! Здесь воздух пахнет хвоей и старым деревом. Заваришь нам имбирный чай?',
+  },
+  {
+    from: 'gleb',
+    time: '21:16',
+    text: 'Только если ты найдёшь тот синий термос. Или опять забыл на вокзале?',
+  },
+  {
+    from: 'lyonya',
+    time: '21:17',
+    text: 'Не начинай, сонный ёж. Он в багажнике, кажется… ладно, наврал, дома остался. Пойду проверю печку и закрою ставни.',
+  },
+  {
+    from: 'gleb',
+    time: '21:42',
+    text: 'Дождь стеной. Я чуть прилягу на минутку, включил твою «Тихий причал» в наушниках.',
+  },
+  {
+    from: 'lyonya',
+    time: '21:45',
+    text: 'Спи, я рядом. Если вырубит пробки — щиток в кладовке справа по коридору. Медный ключ повесил на кухне.',
+  },
+  {
+    from: 'lyonya',
+    time: '22:08',
+    text: 'Глеб, слышишь? Кто-то постучал в веранду снаружи. Не вставай пока, я гляну в окно.',
+  },
+  {
+    from: 'lyonya',
+    time: '22:11',
+    text: 'Свет мигает. Если потеряемся — пароль «Синий термос». Не открывай, пока не услышишь…',
+    corrupted: true,
+  },
+  {
+    from: 'system',
+    time: '22:12',
+    text: 'Сеть потеряна. Заряд аккумулятора: 11%.',
+  },
+];
+
+const MIMIC_WHISPERS = [
+  '«Глеб... иди сюда, мне холодно...»',
+  '«Я в коридоре... почему ты выключил свет?»',
+  '«Я принёс кофе... ты же любишь кофе?..»',
+  '«Не прячься. Я слышу, как ты дышишь.»',
+  '«Открой мне, Глеб. Там в доме кто-то чужой.»',
+  '«Солнышко... не бойся...»',
+  '«Выходи. Машина уже заведена.»',
+  '«Повернись. Посмотри на меня.»',
+];
+
+const MIMIC_KNOCKS = [
+  'Тук... тук... тук. «Глеб, это я...»',
+  'Медленный скрежет по дереву двери.',
+  '«Почему ты не отвечаешь? Мне страшно...»',
+  'Три сухих удара. Потом тихий, ровный смех.',
+];
+
+// Вопросы для финальной сцены у застеклённой двери на веранде
+const VERIFICATION_QUESTIONS = [
+  {
+    id: 'nickname',
+    label: 'Как ты меня обычно зовёшь, когда мы вдвоём?',
+    clueId: 'jacket_phone',
+    clueHint: 'Вы помните из куртки и переписки: «Сонный ёж».',
+    answer: '«Ну… Солнышко? Или… Котёнок? Глеб, не время для шуток, мне тут сыро, открой скорее!»',
+    mismatchNote: 'Неверно. Он никогда не звал тебя «Солнышко».',
+  },
+  {
+    id: 'trip',
+    label: 'Куда мы ездили в первую зиму — помнишь то фото?',
+    clueId: 'photo_vyborg',
+    clueHint: 'На обороте полароида: «Выборг, ноябрь».',
+    answer: '«Конечно! В Сочи, летом было так жарко… ой, то есть в ноябре. В Казань? Глеб, пожалуйста, открой дверь, ветер усиливается!»',
+    mismatchNote: 'Он путает город и время года. Настоящий Лёня помнит Выборг и шарф.',
+  },
+  {
+    id: 'song',
+    label: 'Какая песня осталась у тебя в наушниках на кухне?',
+    clueId: 'headphones_song',
+    clueHint: 'В наушниках играл «Тихий причал».',
+    answer: '«Какая-то про… дождь и дорогу. Та, под которую мы пили чёрный кофе с корицей утром. Да какая разница, впусти меня!»',
+    mismatchNote: 'Неправильный трек и кофе с корицей — Лёня его терпеть не может.',
+  },
+  {
+    id: 'scar_password',
+    label: 'Где у тебя шрам — и какой у нас пароль?',
+    clueId: 'fox_keychain',
+    clueHint: 'Шрам над левой бровью. Пароль: «Синий термос».',
+    answer: '«Над правой, кажется… от кота? А пароль… красный зонт? Глеб, замок щёлкнул, только толкни дверь, прошу!»',
+    mismatchNote: 'Всё мимо! Голос дрогнул — на секунду прорвался сухой радиошум.',
+  },
+];
+
+const ENDINGS = {
+  good: {
+    id: 'good',
+    badge: 'Концовка 1 из 3 • Хорошая',
+    title: 'Настоящий голос',
+    subtitle: 'Ты не открыл не ту дверь — и услышал того, кто ждал тихо.',
+    paragraphs: [
+      'Ты сжимаешь фонарик и, не отрывая взгляда от застеклённого проёма, шёпотом стучишь три раза по боковой двери ниши: «Синий термос».',
+      'За стеклом силуэт на мгновение замирает. Его улыбка — слишком широкая, невозможная — расползается в помехи и шипение радиоприёмника. В ту же секунду из боковой кладовки доносится прерывистый, живой всхлип: «Дурак, я его дома забыл… Сонный ёж, пожалуйста, отодвинь щеколду».',
+      'Ты рвёшь задвижку. Из темноты вываливается Лёня — бледный, в одном свитере, с дрожащими пальцами и тонким белым шрамом над левой бровью. Когда сущность бьёт в стекло, ты вскидываешь фонарик прямо в чёрные глаза за стеклом. Луч обжигает её белым — раздаётся высокий треск, будто лопнула старая лампа.',
+      'Через минуту вы уже сидите в машине. Фары режут мокрый лес, печка греет замёрзшие ладони. Лёня прижимает твою руку к губам и тихо выдыхает: «Спасибо, что спросил». За спиной дом окончательно тонет в дожде.',
+    ],
+    tone: 'good',
+  },
+  bad_door: {
+    id: 'bad_door',
+    badge: 'Концовка 2 из 3 • Плохая',
+    title: 'Не та дверь',
+    subtitle: 'Ты поверил знакомому голосу — и забыл спросить о мелочах.',
+    paragraphs: [
+      'Ты проворачиваешь замок и тянешь застеклённую дверь на себя. На секунду кажется, что страх отступил: на крыльце правда стоит Лёня. Тот же рост, те же плечи, та же усталая улыбка.',
+      'Ты делаешь шаг навстречу — и только в слабом жёлтом свете лампочки замечаешь, что его лицо абсолютно гладкое, без шрама. Когда он говорит «Я люблю тебя, солнышко», звук идёт не изо рта, а откуда-то из груди, как зажёванная кассета.',
+      'Свет на веранде гаснет. Сквозь захлопнувшуюся дверь из боковой ниши доносится приглушённый, отчаянный крик настоящего Лёни: «Глеб! Нет! Я здесь!»',
+      'Последнее, что ты слышишь — как твой собственный голос очень тихо шепчет в темноте: «Не открывай, это я».',
+    ],
+    tone: 'bad',
+  },
+  bad_caught: {
+    id: 'bad_caught',
+    badge: 'Концовка • Пойман',
+    title: 'Отражение в темноте',
+    subtitle: 'Оно добралось до тебя раньше, чем ты успел дойти до выхода.',
+    paragraphs: [
+      'Холодные пальцы смыкаются на плече. Ты пытаешься вырваться, но луч фонарика дёргается и гаснет с сухим щелчком.',
+      'В полной темноте голос Лёни звучит прямо у самого уха — слишком близко, слишком ровно: «Тише. Мы ведь просто приехали отдохнуть».',
+      'За окнами всё так же идёт дождь. На кровати в спальне остаётся лежать тёплая куртка и тихо мигающий телефон.',
+    ],
+    tone: 'bad',
+  },
+  alone: {
+    id: 'alone',
+    badge: 'Концовка 3 из 3 • Тревожная',
+    title: 'Один в машине',
+    subtitle: 'Ты спасся сам — и до рассвета будешь слышать этот стук.',
+    paragraphs: [
+      'Страх оказывается сильнее. Не оглядываясь на стеклянную дверь и не проверяя боковую нишу, ты распахиваешь боковую калитку и срываешься в ливень.',
+      'Холодная грязь скользит под кроссовками, но ключи от машины срабатывают с первого раза. Мотор ревёт, фары заливают тёмные сосны, и ты вырываешься на трассу.',
+      'Только на повороте у старого моста, когда лес исчезает из зеркала заднего вида, в кармане вдруг вибрирует телефон. Слабая полоска сети — и одно короткое сообщение:',
+      '«Глеб? Я слышал мотор. Я в боковой нише веранды, оно ушло к крыльцу. Пожалуйста, не оставляй меня здесь».',
+    ],
+    tone: 'alone',
+  },
+};
+
+
+/* ===== src/map.js ===== */
+// План дома, двери, мебель, укрытия, предметы, коллизии и поиск пути
+
+const TILE = {
+  FLOOR: 0,
+  WALL: 1,
+  EXTERIOR: 2,
+  WINDOW: 3,
+  DOOR_WAY: 4, // проём двери (проходим только если дверь открыта)
+};
+
+const ROOMS = [
+  { id: 'bedroom',  name: 'Спальня',   x1: 3,  y1: 3,  x2: 10, y2: 7,  floor: 'wood_bedroom',  wallTint: '#363d49' },
+  { id: 'bathroom', name: 'Ванная',    x1: 12, y1: 3,  x2: 19, y2: 7,  floor: 'tile_bath',     wallTint: '#314145' },
+  { id: 'pantry',   name: 'Кладовка',  x1: 21, y1: 3,  x2: 28, y2: 7,  floor: 'plank_pantry',  wallTint: '#3a3731' },
+  { id: 'hallway',  name: 'Коридор',   x1: 3,  y1: 9,  x2: 28, y2: 11, floor: 'wood_hall',     wallTint: '#3d372e' },
+  { id: 'living',   name: 'Гостиная',  x1: 3,  y1: 13, x2: 12, y2: 18, floor: 'wood_living',   wallTint: '#43352f' },
+  { id: 'kitchen',  name: 'Кухня',     x1: 14, y1: 13, x2: 21, y2: 18, floor: 'tile_kitchen',  wallTint: '#3c4033' },
+  { id: 'veranda',  name: 'Веранда',   x1: 23, y1: 13, x2: 28, y2: 18, floor: 'plank_veranda', wallTint: '#333a40' },
+];
+
+const ROOMS_BY_ID = Object.fromEntries(ROOMS.map((r) => [r.id, r]));
+
+// Лампочки, загорающиеся после включения щитка в кладовке
+const CEILING_LIGHTS = [
+  { id: 'bulb_hall_w', x: 7 * TILE_SIZE, y: 10.5 * TILE_SIZE, radius: 185, color: 'rgba(255, 204, 130, 0.34)', flickerPhase: 0.4 },
+  { id: 'bulb_hall_c', x: 16.5 * TILE_SIZE, y: 10.5 * TILE_SIZE, radius: 210, color: 'rgba(255, 198, 122, 0.38)', flickerPhase: 1.9 },
+  { id: 'bulb_hall_e', x: 25 * TILE_SIZE, y: 10.5 * TILE_SIZE, radius: 180, color: 'rgba(255, 204, 130, 0.30)', flickerPhase: 3.1 },
+  { id: 'bulb_pantry', x: 25 * TILE_SIZE, y: 5.2 * TILE_SIZE, radius: 165, color: 'rgba(220, 232, 210, 0.28)', flickerPhase: 4.5 },
+  { id: 'bulb_living', x: 8 * TILE_SIZE, y: 15.8 * TILE_SIZE, radius: 180, color: 'rgba(255, 190, 118, 0.24)', flickerPhase: 2.3 },
+  { id: 'bulb_kitchen', x: 18 * TILE_SIZE, y: 15.8 * TILE_SIZE, radius: 185, color: 'rgba(255, 216, 152, 0.26)', flickerPhase: 0.8 },
+  { id: 'bulb_veranda', x: 26 * TILE_SIZE, y: 15.8 * TILE_SIZE, radius: 195, color: 'rgba(255, 208, 136, 0.34)', flickerPhase: 5.2 },
+];
+
+function createDoors() {
+  return [
+    {
+      id: 'door_bedroom',
+      name: 'Дверь спальни',
+      cols: [6, 7],
+      rows: [8, 8],
+      orientation: 'h',
+      isOpen: true,
+      locked: false,
+      lockType: null,
+      roomA: 'bedroom',
+      roomB: 'hallway',
+    },
+    {
+      id: 'door_bathroom',
+      name: 'Дверь ванной',
+      cols: [15, 16],
+      rows: [8, 8],
+      orientation: 'h',
+      isOpen: true,
+      locked: false,
+      lockType: null,
+      roomA: 'bathroom',
+      roomB: 'hallway',
+    },
+    {
+      id: 'door_pantry',
+      name: 'Дверь кладовки',
+      cols: [24, 25],
+      rows: [8, 8],
+      orientation: 'h',
+      isOpen: false,
+      locked: true,
+      lockType: 'copper',
+      roomA: 'pantry',
+      roomB: 'hallway',
+    },
+    {
+      id: 'door_living',
+      name: 'Дверь гостиной',
+      cols: [6, 7],
+      rows: [12, 12],
+      orientation: 'h',
+      isOpen: true,
+      locked: false,
+      lockType: null,
+      roomA: 'hallway',
+      roomB: 'living',
+    },
+    {
+      id: 'door_kitchen',
+      name: 'Дверь кухни',
+      cols: [16, 17],
+      rows: [12, 12],
+      orientation: 'h',
+      isOpen: true,
+      locked: false,
+      lockType: null,
+      roomA: 'hallway',
+      roomB: 'kitchen',
+    },
+    {
+      id: 'door_living_kitchen',
+      name: 'Проход на кухню',
+      cols: [13, 13],
+      rows: [15, 16],
+      orientation: 'v',
+      isOpen: true,
+      locked: false,
+      lockType: null,
+      roomA: 'living',
+      roomB: 'kitchen',
+      isArch: true,
+    },
+    {
+      id: 'door_veranda',
+      name: 'Дверь на веранду',
+      cols: [24, 25],
+      rows: [12, 12],
+      orientation: 'h',
+      isOpen: false,
+      locked: true,
+      lockType: 'power_and_iron',
+      roomA: 'hallway',
+      roomB: 'veranda',
+    },
+  ];
+}
+
+// Мебель и декорации (часть из них твёрдая для коллизий, часть — только визуал)
+function createFurniture() {
+  const T = TILE_SIZE;
+  return [
+    // === СПАЛЬНЯ ===
+    { id: 'bed', kind: 'bed', x: 3.15 * T, y: 3.15 * T, w: 2.2 * T, h: 1.9 * T, solid: true, blockLight: false },
+    { id: 'nightstand', kind: 'nightstand', x: 5.55 * T, y: 3.2 * T, w: 0.72 * T, h: 0.65 * T, solid: true, blockLight: false },
+    { id: 'bedroom_wardrobe', kind: 'wardrobe', x: 9.8 * T, y: 3.15 * T, w: 0.95 * T, h: 2.0 * T, solid: true, blockLight: true },
+    { id: 'bedroom_dresser', kind: 'dresser', x: 3.2 * T, y: 6.85 * T, w: 1.8 * T, h: 0.8 * T, solid: true, blockLight: false },
+    { id: 'bedroom_rug', kind: 'rug', x: 5.0 * T, y: 5.3 * T, w: 3.2 * T, h: 2.0 * T, solid: false, color: '#4c3e49' },
+
+    // === ВАННАЯ ===
+    { id: 'bathtub', kind: 'bathtub', x: 12.2 * T, y: 3.15 * T, w: 2.2 * T, h: 1.25 * T, solid: true, blockLight: false },
+    { id: 'bath_sink', kind: 'sink', x: 17.5 * T, y: 3.15 * T, w: 1.75 * T, h: 0.78 * T, solid: true, blockLight: false },
+    { id: 'bath_cabinet', kind: 'cabinet', x: 19.05 * T, y: 5.5 * T, w: 0.75 * T, h: 1.5 * T, solid: true, blockLight: false },
+    { id: 'bath_mat', kind: 'rug', x: 12.8 * T, y: 4.55 * T, w: 1.4 * T, h: 0.7 * T, solid: false, color: '#4e6063' },
+
+    // === КЛАДОВКА ===
+    { id: 'pantry_rack_l', kind: 'shelf', x: 21.2 * T, y: 3.15 * T, w: 2.2 * T, h: 0.85 * T, solid: true, blockLight: true },
+    { id: 'pantry_boxes', kind: 'boxes', x: 27.2 * T, y: 5.6 * T, w: 1.4 * T, h: 1.4 * T, solid: true, blockLight: false },
+    { id: 'pantry_locker', kind: 'wardrobe', x: 21.2 * T, y: 5.4 * T, w: 0.9 * T, h: 1.9 * T, solid: true, blockLight: true },
+
+    // === КОРИДОР ===
+    { id: 'hall_runner', kind: 'runner', x: 3.8 * T, y: 10.0 * T, w: 23.6 * T, h: 1.0 * T, solid: false, color: '#5c342e' },
+    { id: 'hall_console', kind: 'console', x: 10.3 * T, y: 9.1 * T, w: 2.2 * T, h: 0.65 * T, solid: true, blockLight: false },
+    { id: 'hall_closet', kind: 'wardrobe', x: 19.0 * T, y: 9.1 * T, w: 1.8 * T, h: 0.75 * T, solid: true, blockLight: false },
+
+    // === ГОСТИНАЯ ===
+    { id: 'living_rug', kind: 'rug', x: 5.2 * T, y: 14.9 * T, w: 4.6 * T, h: 2.9 * T, solid: false, color: '#5c302b' },
+    { id: 'sofa', kind: 'sofa', x: 5.9 * T, y: 17.5 * T, w: 3.2 * T, h: 1.1 * T, solid: true, blockLight: false },
+    { id: 'coffee_table', kind: 'table', x: 6.4 * T, y: 15.65 * T, w: 2.2 * T, h: 1.0 * T, solid: true, blockLight: false },
+    { id: 'armchair', kind: 'armchair', x: 3.35 * T, y: 15.6 * T, w: 1.15 * T, h: 1.15 * T, solid: true, blockLight: false },
+    { id: 'living_sideboard', kind: 'wardrobe', x: 11.8 * T, y: 17.2 * T, w: 0.95 * T, h: 1.6 * T, solid: true, blockLight: true },
+    { id: 'fireplace', kind: 'fireplace', x: 3.15 * T, y: 13.15 * T, w: 1.8 * T, h: 0.95 * T, solid: true, blockLight: false },
+
+    // === КУХНЯ ===
+    { id: 'kitchen_counter', kind: 'counter', x: 14.2 * T, y: 17.95 * T, w: 5.2 * T, h: 0.85 * T, solid: true, blockLight: false },
+    { id: 'kitchen_stove', kind: 'stove', x: 19.6 * T, y: 17.95 * T, w: 1.2 * T, h: 0.85 * T, solid: true, blockLight: false },
+    { id: 'kitchen_table', kind: 'table', x: 15.8 * T, y: 14.6 * T, w: 2.2 * T, h: 1.2 * T, solid: true, blockLight: false },
+    { id: 'kitchen_cupboard', kind: 'wardrobe', x: 20.9 * T, y: 13.2 * T, w: 0.95 * T, h: 1.9 * T, solid: true, blockLight: true },
+
+    // === ВЕРАНДА ===
+    { id: 'veranda_mat', kind: 'rug', x: 25.0 * T, y: 17.75 * T, w: 2.0 * T, h: 0.85 * T, solid: false, color: '#3b3733' },
+    { id: 'veranda_bench', kind: 'console', x: 23.25 * T, y: 15.2 * T, w: 0.8 * T, h: 2.0 * T, solid: true, blockLight: false },
+    { id: 'veranda_plant', kind: 'plant', x: 23.3 * T, y: 13.4 * T, w: 0.85 * T, h: 0.85 * T, solid: true, blockLight: false },
+  ];
+}
+
+// Укрытия
+const HIDING_SPOTS = [
+  { id: 'hide_bed',      label: 'Спрятаться под кроватью',   exitLabel: 'Вылезти из-под кровати', x: 4.25 * TILE_SIZE, y: 5.35 * TILE_SIZE, spotX: 4.25 * TILE_SIZE, spotY: 4.15 * TILE_SIZE, room: 'bedroom', radius: 66 },
+  { id: 'hide_wardrobe', label: 'Спрятаться в шкафу',        exitLabel: 'Выйти из шкафа',         x: 9.45 * TILE_SIZE, y: 4.15 * TILE_SIZE, spotX: 10.25 * TILE_SIZE, spotY: 4.15 * TILE_SIZE, room: 'bedroom', radius: 58 },
+  { id: 'hide_bath',     label: 'Спрятаться за занавеской',  exitLabel: 'Выйти из-за занавески',  x: 13.3 * TILE_SIZE, y: 4.7 * TILE_SIZE, spotX: 13.2 * TILE_SIZE, spotY: 3.75 * TILE_SIZE, room: 'bathroom', radius: 60 },
+  { id: 'hide_pantry',   label: 'Спрятаться в шкафчике',     exitLabel: 'Выйти из шкафчика',      x: 22.3 * TILE_SIZE, y: 6.3 * TILE_SIZE, spotX: 21.65 * TILE_SIZE, spotY: 6.3 * TILE_SIZE, room: 'pantry', radius: 62 },
+  { id: 'hide_hall',     label: 'Спрятаться в вешалке',      exitLabel: 'Выйти из ниши',          x: 19.9 * TILE_SIZE, y: 10.15 * TILE_SIZE, spotX: 19.9 * TILE_SIZE, spotY: 9.45 * TILE_SIZE, room: 'hallway', radius: 60 },
+  { id: 'hide_living',   label: 'Спрятаться за буфетом',     exitLabel: 'Выйти из буфета',        x: 11.4 * TILE_SIZE, y: 17.8 * TILE_SIZE, spotX: 12.25 * TILE_SIZE, spotY: 17.95 * TILE_SIZE, room: 'living', radius: 62 },
+  { id: 'hide_kitchen',  label: 'Спрятаться в кладовом шкафу', exitLabel: 'Выйти из шкафа',       x: 20.5 * TILE_SIZE, y: 14.15 * TILE_SIZE, spotX: 21.35 * TILE_SIZE, spotY: 14.15 * TILE_SIZE, room: 'kitchen', radius: 60 },
+];
+
+// Интерактивные предметы: улики, ключи, батарейки, щиток, финальные двери веранды
+function createInteractables() {
+  const T = TILE_SIZE;
+  return [
+    // === УЛИКИ (6) ===
+    { id: 'clue_jacket_phone', type: 'clue', clueId: 'jacket_phone', label: 'Куртка Лёни и телефон', x: 5.9 * T, y: 4.15 * T, room: 'bedroom', color: '#8f9a66', radius: 64 },
+    { id: 'clue_tenant_note', type: 'clue', clueId: 'tenant_note', label: 'Вырванная записка', x: 11.4 * T, y: 9.8 * T, room: 'hallway', color: '#d9c7a3', radius: 60 },
+    { id: 'clue_photo_vyborg', type: 'clue', clueId: 'photo_vyborg', label: 'Совместное фото', x: 7.5 * T, y: 15.9 * T, room: 'living', color: '#e5d4b0', radius: 74 },
+    { id: 'clue_headphones_song', type: 'clue', clueId: 'headphones_song', label: 'Наушники на столе', x: 16.9 * T, y: 15.1 * T, room: 'kitchen', color: '#9eb8c7', radius: 78 },
+    { id: 'clue_fox_keychain', type: 'clue', clueId: 'fox_keychain', label: 'Медный брелок-лиса', x: 18.8 * T, y: 6.25 * T, room: 'bathroom', color: '#cf8746', radius: 66 },
+    { id: 'clue_pantry_diary', type: 'clue', clueId: 'pantry_diary', label: 'Запись на щитке', x: 25.4 * T, y: 4.25 * T, room: 'pantry', color: '#d4c3a1', radius: 68 },
+
+    // === КЛЮЧИ (2) ===
+    { id: 'key_copper', type: 'key', keyId: 'copper', label: 'Медный ключ (кладовка)', x: 17.0 * T, y: 17.75 * T, room: 'kitchen', color: '#df914d', radius: 72 },
+    { id: 'key_iron', type: 'key', keyId: 'iron', label: 'Железный ключ (веранда)', x: 18.35 * T, y: 4.1 * T, room: 'bathroom', color: '#c4cdd6', radius: 68 },
+
+    // === БАТАРЕЙКИ (5) ===
+    { id: 'bat_1', type: 'battery', amount: 35, label: 'Батарейка (+35%)', x: 4.1 * T, y: 6.65 * T, room: 'bedroom', color: '#e3c05b', radius: 60 },
+    { id: 'bat_2', type: 'battery', amount: 35, label: 'Батарейка (+35%)', x: 26.8 * T, y: 10.6 * T, room: 'hallway', color: '#e3c05b', radius: 60 },
+    { id: 'bat_3', type: 'battery', amount: 35, label: 'Батарейка (+35%)', x: 4.2 * T, y: 14.35 * T, room: 'living', color: '#e3c05b', radius: 62 },
+    { id: 'bat_4', type: 'battery', amount: 35, label: 'Батарейка (+35%)', x: 20.1 * T, y: 17.45 * T, room: 'kitchen', color: '#e3c05b', radius: 64 },
+    { id: 'bat_5', type: 'battery', amount: 45, label: 'Батарейка (+45%)', x: 27.6 * T, y: 4.15 * T, room: 'pantry', color: '#e3c05b', radius: 64 },
+
+    // === ЭЛЕКТРОЩИТОК ===
+    { id: 'breaker_box', type: 'breaker', label: 'Электрощиток', x: 26.3 * T, y: 3.35 * T, room: 'pantry', color: '#e6b84c', radius: 74 },
+
+    // === ФИНАЛЬНЫЕ ТОЧКИ НА ВЕРАНДЕ ===
+    { id: 'veranda_glass_door', type: 'veranda_main', label: 'Застеклённая дверь (голос снаружи)', x: 26.0 * T, y: 18.65 * T, room: 'veranda', color: '#a8d1e8', radius: 78 },
+    { id: 'veranda_niche_door', type: 'veranda_niche', label: 'Боковая ниша (тихий стук)', x: 28.55 * T, y: 14.8 * T, room: 'veranda', color: '#9ab078', radius: 72 },
+    { id: 'veranda_escape_window', type: 'veranda_escape', label: 'Калитка на участок (уйти одному)', x: 28.65 * T, y: 17.25 * T, room: 'veranda', color: '#b57b70', radius: 66 },
+  ];
+}
+
+// Сгенерировать сетку карты
+function buildTileGrid(doors) {
+  const grid = Array.from({ length: MAP_ROWS }, () =>
+    Array.from({ length: MAP_COLS }, () => TILE.EXTERIOR)
+  );
+
+  // Вся коробка дома = стены
+  for (let r = 2; r <= 19; r++) {
+    for (let c = 2; c <= 29; c++) {
+      grid[r][c] = TILE.WALL;
+    }
+  }
+
+  // Вырезаем комнаты
+  for (const room of ROOMS) {
+    for (let r = room.y1; r <= room.y2; r++) {
+      for (let c = room.x1; c <= room.x2; c++) {
+        grid[r][c] = TILE.FLOOR;
+      }
+    }
+  }
+
+  // Проёмы дверей
+  for (const d of doors) {
+    for (let r = d.rows[0]; r <= d.rows[1]; r++) {
+      for (let c = d.cols[0]; c <= d.cols[1]; c++) {
+        grid[r][c] = TILE.DOOR_WAY;
+      }
+    }
+  }
+
+  // Окна (блокируют ходьбу, но красиво пропускают молнии и дождь)
+  const windows = [
+    // Верхняя стена (row 2)
+    [5, 2], [6, 2], [7, 2],       // Спальня
+    [15, 2], [16, 2],             // Ванная
+    [24, 2], [25, 2],             // Кладовка
+    // Нижняя стена (row 19)
+    [6, 19], [7, 19], [8, 19],    // Гостиная
+    [16, 19], [17, 19], [18, 19], // Кухня
+    [25, 19], [26, 19],           // Застеклённая дверь веранды
+    // Левая стена (col 2)
+    [2, 5],                       // Спальня
+    [2, 10],                      // Коридор
+    [2, 15], [2, 16],             // Гостиная
+    // Правая стена (col 29)
+    [29, 5],                      // Кладовка
+    [29, 17],                     // Калитка / окно побега на веранде
+  ];
+  for (const [c, r] of windows) {
+    grid[r][c] = TILE.WINDOW;
+  }
+
+  return grid;
+}
+
+function getRoomAt(x, y) {
+  const c = x / TILE_SIZE;
+  const r = y / TILE_SIZE;
+  for (const room of ROOMS) {
+    if (c >= room.x1 && c <= room.x2 + 1 && r >= room.y1 && r <= room.y2 + 1) {
+      return room;
+    }
+  }
+  return ROOMS_BY_ID.hallway;
+}
+
+function isDoorBlocking(door) {
+  return !door.isOpen;
+}
+
+// Собрать твёрдые AABB-прямоугольники (для коллизий)
+function getSolidRects(grid, doors, furniture) {
+  const T = TILE_SIZE;
+  const rects = [];
+
+  for (let r = 0; r < MAP_ROWS; r++) {
+    for (let c = 0; c < MAP_COLS; c++) {
+      const t = grid[r][c];
+      if (t === TILE.WALL || t === TILE.WINDOW || t === TILE.EXTERIOR) {
+        rects.push({ x: c * T, y: r * T, w: T, h: T });
+      }
+    }
+  }
+
+  for (const d of doors) {
+    if (isDoorBlocking(d)) {
+      const x = d.cols[0] * T;
+      const y = d.rows[0] * T;
+      const w = (d.cols[1] - d.cols[0] + 1) * T;
+      const h = (d.rows[1] - d.rows[0] + 1) * T;
+      rects.push({ x, y, w, h });
+    }
+  }
+
+  for (const f of furniture) {
+    if (f.solid) {
+      rects.push({ x: f.x, y: f.y, w: f.w, h: f.h });
+    }
+  }
+
+  return rects;
+}
+
+// Плавная коллизия круга со списком AABB-прямоугольников
+function resolveCircleCollisions(entity, rects) {
+  const rad = entity.radius;
+  // 2 итерации убирают застревание в углах
+  for (let iter = 0; iter < 2; iter++) {
+    for (let i = 0; i < rects.length; i++) {
+      const rect = rects[i];
+      const closestX = Math.max(rect.x, Math.min(entity.x, rect.x + rect.w));
+      const closestY = Math.max(rect.y, Math.min(entity.y, rect.y + rect.h));
+      const dx = entity.x - closestX;
+      const dy = entity.y - closestY;
+      const distSq = dx * dx + dy * dy;
+
+      if (distSq < rad * rad) {
+        if (distSq > 1e-6) {
+          const dist = Math.sqrt(distSq);
+          const overlap = rad - dist;
+          entity.x += (dx / dist) * overlap;
+          entity.y += (dy / dist) * overlap;
+        } else {
+          // Фоллбек, если центр оказался внутри прямоугольника
+          const left = entity.x - rect.x;
+          const right = rect.x + rect.w - entity.x;
+          const top = entity.y - rect.y;
+          const bottom = rect.y + rect.h - entity.y;
+          const minSide = Math.min(left, right, top, bottom);
+          if (minSide === left) entity.x = rect.x - rad;
+          else if (minSide === right) entity.x = rect.x + rect.w + rad;
+          else if (minSide === top) entity.y = rect.y - rad;
+          else entity.y = rect.y + rect.h + rad;
+        }
+      }
+    }
+  }
+}
+
+// Отрезки стен для raycasting теней фонарика
+function buildLightOccluderSegments(grid, doors, furniture) {
+  const T = TILE_SIZE;
+  const segments = [];
+
+  const isOpaque = (c, r) => {
+    if (c < 0 || r < 0 || c >= MAP_COLS || r >= MAP_ROWS) return false;
+    const t = grid[r][c];
+    if (t === TILE.WALL) return true;
+    if (t === TILE.DOOR_WAY) {
+      for (const d of doors) {
+        if (c >= d.cols[0] && c <= d.cols[1] && r >= d.rows[0] && r <= d.rows[1]) {
+          return !d.isOpen && !d.isArch;
+        }
+      }
+    }
+    return false;
+  };
+
+  // Только граничные рёбра между непрозрачной и прозрачной клеткой (быстрее и чище!)
+  for (let r = 0; r < MAP_ROWS; r++) {
+    for (let c = 0; c < MAP_COLS; c++) {
+      if (!isOpaque(c, r)) continue;
+      const x = c * T;
+      const y = r * T;
+      if (!isOpaque(c, r - 1)) segments.push({ ax: x, ay: y, bx: x + T, by: y });
+      if (!isOpaque(c, r + 1)) segments.push({ ax: x, ay: y + T, bx: x + T, by: y + T });
+      if (!isOpaque(c - 1, r)) segments.push({ ax: x, ay: y, bx: x, by: y + T });
+      if (!isOpaque(c + 1, r)) segments.push({ ax: x + T, ay: y, bx: x + T, by: y + T });
+    }
+  }
+
+  // Высокие шкафы тоже отбрасывают тени
+  for (const f of furniture) {
+    if (f.blockLight) {
+      segments.push({ ax: f.x, ay: f.y, bx: f.x + f.w, by: f.y });
+      segments.push({ ax: f.x + f.w, ay: f.y, bx: f.x + f.w, by: f.y + f.h });
+      segments.push({ ax: f.x + f.w, ay: f.y + f.h, bx: f.x, by: f.y + f.h });
+      segments.push({ ax: f.x, ay: f.y + f.h, bx: f.x, by: f.y });
+    }
+  }
+
+  return segments;
+}
+
+// Проверка прямой видимости между двумя точками
+function hasLineOfSight(ax, ay, bx, by, segments) {
+  const dx = bx - ax;
+  const dy = by - ay;
+  for (let i = 0; i < segments.length; i++) {
+    const s = segments[i];
+    const sx = s.bx - s.ax;
+    const sy = s.by - s.ay;
+    const denom = dx * sy - dy * sx;
+    if (Math.abs(denom) < 1e-8) continue;
+    const qpx = s.ax - ax;
+    const qpy = s.ay - ay;
+    const t = (qpx * sy - qpy * sx) / denom;
+    const u = (qpx * dy - qpy * dx) / denom;
+    if (t > 0.02 && t < 0.98 && u >= 0 && u <= 1) {
+      return false;
+    }
+  }
+  return true;
+}
+
+// Проверка, проходима ли клетка для ИИ (игнорирует закрытые запертые двери)
+function isWalkableForAI(grid, doors, furniture, c, r) {
+  if (c < 0 || r < 0 || c >= MAP_COLS || r >= MAP_ROWS) return false;
+  const t = grid[r][c];
+  if (t === TILE.WALL || t === TILE.WINDOW || t === TILE.EXTERIOR) return false;
+  if (t === TILE.DOOR_WAY) {
+    for (const d of doors) {
+      if (c >= d.cols[0] && c <= d.cols[1] && r >= d.rows[0] && r <= d.rows[1]) {
+        if (d.locked) return false;
+      }
+    }
+  }
+  // Не считать полностью заблокированной клетку, если её лишь слегка касается край мебели
+  const cx = (c + 0.5) * TILE_SIZE;
+  const cy = (r + 0.5) * TILE_SIZE;
+  for (const f of furniture) {
+    if (!f.solid) continue;
+    if (cx > f.x + 4 && cx < f.x + f.w - 4 && cy > f.y + 4 && cy < f.y + f.h - 4) {
+      return false;
+    }
+  }
+  return true;
+}
+
+// Поиск пути BFS по клеткам
+function findPathBFS(grid, doors, furniture, startX, startY, goalX, goalY, opts = {}) {
+  const sc = Math.max(0, Math.min(MAP_COLS - 1, Math.floor(startX / TILE_SIZE)));
+  const sr = Math.max(0, Math.min(MAP_ROWS - 1, Math.floor(startY / TILE_SIZE)));
+  const gc = Math.max(0, Math.min(MAP_COLS - 1, Math.floor(goalX / TILE_SIZE)));
+  const gr = Math.max(0, Math.min(MAP_ROWS - 1, Math.floor(goalY / TILE_SIZE)));
+
+  if (sc === gc && sr === gr) return [{ x: goalX, y: goalY }];
+
+  const ignoreLocks = Boolean(opts.ignoreLocks);
+  const ignoreFurniture = Boolean(opts.ignoreFurniture);
+
+  const canEnter = (c, r) => {
+    if (c < 0 || r < 0 || c >= MAP_COLS || r >= MAP_ROWS) return false;
+    const t = grid[r][c];
+    if (t === TILE.WALL || t === TILE.WINDOW || t === TILE.EXTERIOR) return false;
+    if (t === TILE.DOOR_WAY && !ignoreLocks) {
+      for (const d of doors) {
+        if (c >= d.cols[0] && c <= d.cols[1] && r >= d.rows[0] && r <= d.rows[1]) {
+          if (d.locked) return false;
+        }
+      }
+    }
+    if (!ignoreFurniture) {
+      const cx = (c + 0.5) * TILE_SIZE;
+      const cy = (r + 0.5) * TILE_SIZE;
+      for (const f of furniture) {
+        if (!f.solid) continue;
+        if (cx > f.x + 6 && cx < f.x + f.w - 6 && cy > f.y + 6 && cy < f.y + f.h - 6) {
+          return false;
+        }
+      }
+    }
+    return true;
+  };
+
+  const visited = new Uint8Array(MAP_COLS * MAP_ROWS);
+  const parent = new Int32Array(MAP_COLS * MAP_ROWS).fill(-1);
+  const queue = [];
+  const startIdx = sr * MAP_COLS + sc;
+  const goalIdx = gr * MAP_COLS + gc;
+  queue.push(startIdx);
+  visited[startIdx] = 1;
+
+  const dirs = [
+    [1, 0],
+    [-1, 0],
+    [0, 1],
+    [0, -1],
+  ];
+
+  let found = false;
+  let head = 0;
+  while (head < queue.length) {
+    const curr = queue[head++];
+    if (curr === goalIdx) {
+      found = true;
+      break;
+    }
+    const cr = Math.floor(curr / MAP_COLS);
+    const cc = curr - cr * MAP_COLS;
+    for (const [dc, dr] of dirs) {
+      const nc = cc + dc;
+      const nr = cr + dr;
+      if (nc < 0 || nr < 0 || nc >= MAP_COLS || nr >= MAP_ROWS) continue;
+      const nIdx = nr * MAP_COLS + nc;
+      if (visited[nIdx]) continue;
+      if (!canEnter(nc, nr) && nIdx !== goalIdx) continue;
+      visited[nIdx] = 1;
+      parent[nIdx] = curr;
+      queue.push(nIdx);
+    }
+  }
+
+  if (!found) return [];
+
+  const path = [];
+  let node = goalIdx;
+  while (node !== -1 && node !== startIdx) {
+    const nr = Math.floor(node / MAP_COLS);
+    const nc = node - nr * MAP_COLS;
+    path.push({ x: (nc + 0.5) * TILE_SIZE, y: (nr + 0.5) * TILE_SIZE });
+    node = parent[node];
+  }
+  path.reverse();
+  return path;
+}
+
+// Точки патрулирования для мимика по всему дому
+const PATROL_POINTS = [
+  { x: 7.5 * TILE_SIZE, y: 10.5 * TILE_SIZE, room: 'hallway' },
+  { x: 14.5 * TILE_SIZE, y: 10.5 * TILE_SIZE, room: 'hallway' },
+  { x: 22.0 * TILE_SIZE, y: 10.5 * TILE_SIZE, room: 'hallway' },
+  { x: 9.2 * TILE_SIZE, y: 15.6 * TILE_SIZE, room: 'living' },
+  { x: 5.5 * TILE_SIZE, y: 14.6 * TILE_SIZE, room: 'living' },
+  { x: 18.6 * TILE_SIZE, y: 15.8 * TILE_SIZE, room: 'kitchen' },
+  { x: 15.5 * TILE_SIZE, y: 16.5 * TILE_SIZE, room: 'kitchen' },
+  { x: 15.8 * TILE_SIZE, y: 5.4 * TILE_SIZE, room: 'bathroom' },
+  { x: 7.2 * TILE_SIZE, y: 5.8 * TILE_SIZE, room: 'bedroom' },
+];
+
+
+/* ===== src/lighting.js ===== */
+// Динамическое освещение: raycast конус фонарика, тени стен, лампочки, ночник, молнии, пыль и виньетка
+
+
+class LightingSystem {
+  constructor() {
+    this.lightCanvas = document.createElement('canvas');
+    this.lightCtx = this.lightCanvas.getContext('2d');
+    this.grainCanvas = document.createElement('canvas');
+    this.grainCanvas.width = 180;
+    this.grainCanvas.height = 180;
+    this.generateGrainTexture();
+    this.dust = Array.from({ length: 70 }, () => ({
+      x: Math.random() * 1536,
+      y: Math.random() * 1056,
+      r: 0.9 + Math.random() * 1.8,
+      vx: -6 + Math.random() * 12,
+      vy: -8 + Math.random() * 16,
+      phase: Math.random() * Math.PI * 2,
+    }));
+  }
+
+  generateGrainTexture() {
+    const ctx = this.grainCanvas.getContext('2d');
+    const img = ctx.createImageData(180, 180);
+    const d = img.data;
+    for (let i = 0; i < d.length; i += 4) {
+      const v = Math.random() * 255;
+      d[i] = v;
+      d[i + 1] = v;
+      d[i + 2] = v;
+      d[i + 3] = 20;
+    }
+    ctx.putImageData(img, 0, 0);
+  }
+
+  resize(width, height) {
+    // Оптимизированная буферная карта света
+    const scale = 0.75;
+    this.lightCanvas.width = Math.max(1, Math.floor(width * scale));
+    this.lightCanvas.height = Math.max(1, Math.floor(height * scale));
+    this.scale = scale;
+  }
+
+  updateDust(dt) {
+    for (const p of this.dust) {
+      p.phase += dt * 1.2;
+      p.x += (p.vx + Math.sin(p.phase) * 4) * dt;
+      p.y += (p.vy + Math.cos(p.phase * 0.8) * 3) * dt;
+      if (p.x < 96) p.x = 1440;
+      if (p.x > 1440) p.x = 96;
+      if (p.y < 96) p.y = 960;
+      if (p.y > 960) p.y = 96;
+    }
+  }
+
+  // Пускаем луч и находим ближайшее пересечение с отрезками стен
+  castRay(ox, oy, angle, maxDist, segments) {
+    const dx = Math.cos(angle);
+    const dy = Math.sin(angle);
+    let closest = maxDist;
+
+    for (let i = 0; i < segments.length; i++) {
+      const s = segments[i];
+      const sx = s.bx - s.ax;
+      const sy = s.by - s.ay;
+      const denom = dx * sy - dy * sx;
+      if (Math.abs(denom) < 1e-7) continue;
+
+      const qpx = s.ax - ox;
+      const qpy = s.ay - oy;
+      const t = (qpx * sy - qpy * sx) / denom;
+      if (t < 0 || t >= closest) continue;
+      const u = (qpx * dy - qpy * dx) / denom;
+      if (u >= 0 && u <= 1) {
+        closest = t;
+      }
+    }
+
+    return {
+      x: ox + dx * closest,
+      y: oy + dy * closest,
+      dist: closest,
+    };
+  }
+
+  buildConePolygon(ox, oy, angle, halfAngle, maxDist, segments, rayCount = 46) {
+    const pts = [{ x: ox, y: oy }];
+    const step = (halfAngle * 2) / rayCount;
+    for (let i = 0; i <= rayCount; i++) {
+      const a = angle - halfAngle + i * step;
+      pts.push(this.castRay(ox, oy, a, maxDist, segments));
+    }
+    return pts;
+  }
+
+  buildRadialPolygon(ox, oy, maxDist, segments, rayCount = 42) {
+    const pts = [];
+    const step = (Math.PI * 2) / rayCount;
+    for (let i = 0; i < rayCount; i++) {
+      pts.push(this.castRay(ox, oy, i * step, maxDist, segments));
+    }
+    return pts;
+  }
+
+  renderLighting(mainCtx, viewW, viewH, state, segments) {
+    if (this.lightCanvas.width === 0 || this.lightCanvas.height === 0) {
+      this.resize(viewW, viewH);
+    }
+    const ctx = this.lightCtx;
+    const sc = this.scale || 0.75;
+    const lw = this.lightCanvas.width;
+    const lh = this.lightCanvas.height;
+
+    const camX = state.camera.x - viewW / 2;
+    const camY = state.camera.y - viewH / 2;
+
+    // 1. Базовая глубокая темнота (мягче при вспышке молнии или включённом электричестве)
+    const powerLift = state.progress.powerOn ? 0.08 : 0;
+    const flash = state.atmosphere.lightningFlash;
+    const baseDarkAlpha = Math.max(0.45, 0.985 - powerLift - flash * 0.50);
+
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.clearRect(0, 0, lw, lh);
+    if (flash > 0.05) {
+      const b = Math.round(14 + flash * 34);
+      ctx.fillStyle = `rgba(9, 13, ${b}, ${baseDarkAlpha})`;
+    } else {
+      ctx.fillStyle = `rgba(5, 7, 11, ${baseDarkAlpha})`;
+    }
+    ctx.fillRect(0, 0, lw, lh);
+
+    // 2. Вырезаем свет через destination-out
+    ctx.globalCompositeOperation = 'destination-out';
+
+    const toLocal = (wx, wy) => ({ x: (wx - camX) * sc, y: (wy - camY) * sc });
+
+    // Лёгкий холодный ореол вокруг Глеба, чтобы игрок не слеп полностью
+    const pLoc = toLocal(state.player.x, state.player.y);
+    const hideDim = state.player.hidingInId ? 0.72 : 1;
+    const auraRadius = (state.player.flashlightOn && state.player.battery > 0 ? 115 : 78) * hideDim * sc;
+    const auraPoly = this.buildRadialPolygon(state.player.x, state.player.y, auraRadius / sc, segments, 32);
+    ctx.save();
+    ctx.beginPath();
+    auraPoly.forEach((pt, idx) => {
+      const lp = toLocal(pt.x, pt.y);
+      if (idx === 0) ctx.moveTo(lp.x, lp.y);
+      else ctx.lineTo(lp.x, lp.y);
+    });
+    ctx.closePath();
+    const auraGrad = ctx.createRadialGradient(pLoc.x, pLoc.y, 4 * sc, pLoc.x, pLoc.y, auraRadius);
+    auraGrad.addColorStop(0, `rgba(255,255,255,${state.player.hidingInId ? 0.56 : 0.78})`);
+    auraGrad.addColorStop(0.55, 'rgba(255,255,255,0.28)');
+    auraGrad.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.fillStyle = auraGrad;
+    ctx.fill();
+    ctx.restore();
+
+    // Конус фонарика (с перекрытием от стен и мебели)
+    const beamActive =
+      state.player.flashlightOn &&
+      state.player.battery > 0 &&
+      !state.player.hidingInId &&
+      state.player.flashlightFlicker > 0.15;
+
+    let conePoly = null;
+    if (beamActive) {
+      const range = state.player.flashlightRange * (state.player.battery < 18 ? 0.78 : 1);
+      const half = state.player.flashlightHalfAngle;
+      const originX = state.player.x + Math.cos(state.player.angle) * 8;
+      const originY = state.player.y + Math.sin(state.player.angle) * 8;
+      conePoly = this.buildConePolygon(originX, originY, state.player.angle, half, range, segments, 50);
+
+      const oLoc = toLocal(originX, originY);
+      ctx.save();
+      ctx.beginPath();
+      conePoly.forEach((pt, idx) => {
+        const lp = toLocal(pt.x, pt.y);
+        if (idx === 0) ctx.moveTo(lp.x, lp.y);
+        else ctx.lineTo(lp.x, lp.y);
+      });
+      ctx.closePath();
+      const grad = ctx.createRadialGradient(oLoc.x, oLoc.y, 6 * sc, oLoc.x, oLoc.y, range * sc);
+      const strength = Math.min(1, state.player.flashlightFlicker);
+      grad.addColorStop(0, `rgba(255,255,255,${0.99 * strength})`);
+      grad.addColorStop(0.45, `rgba(255,255,255,${0.88 * strength})`);
+      grad.addColorStop(0.8, `rgba(255,255,255,${0.36 * strength})`);
+      grad.addColorStop(1, 'rgba(255,255,255,0)');
+      ctx.fillStyle = grad;
+      ctx.fill();
+      ctx.restore();
+    }
+
+    // Ночник в спальне (тёплый угасающий отблеск)
+    if (state.atmosphere.bedroomNightlight > 0.04) {
+      const nlX = 5.9 * TILE_SIZE;
+      const nlY = 3.55 * TILE_SIZE;
+      const nlR = 135 * sc;
+      const lp = toLocal(nlX, nlY);
+      const pulse = 0.85 + Math.sin(state.time * 4.5) * 0.12;
+      const grad = ctx.createRadialGradient(lp.x, lp.y, 4 * sc, lp.x, lp.y, nlR);
+      grad.addColorStop(0, `rgba(255,255,255,${0.7 * state.atmosphere.bedroomNightlight * pulse})`);
+      grad.addColorStop(1, 'rgba(255,255,255,0)');
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.arc(lp.x, lp.y, nlR, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Тлеющие угли в камине гостиной
+    {
+      const fx = 4.05 * TILE_SIZE;
+      const fy = 13.7 * TILE_SIZE;
+      const fr = 115 * sc;
+      const lp = toLocal(fx, fy);
+      const fPulse = 0.65 + Math.sin(state.time * 6.3) * 0.15;
+      const grad = ctx.createRadialGradient(lp.x, lp.y, 4 * sc, lp.x, lp.y, fr);
+      grad.addColorStop(0, `rgba(255,255,255,${0.48 * fPulse})`);
+      grad.addColorStop(1, 'rgba(255,255,255,0)');
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.arc(lp.x, lp.y, fr, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Потолочные лампочки после восстановления электричества
+    if (state.progress.powerOn) {
+      for (const bulb of CEILING_LIGHTS) {
+        const flick =
+          Math.sin(state.time * 11 + bulb.flickerPhase) > 0.94
+            ? 0.45
+            : 0.92 + Math.sin(state.time * 2.4 + bulb.flickerPhase) * 0.08;
+        const lp = toLocal(bulb.x, bulb.y);
+        const r = bulb.radius * sc;
+        const grad = ctx.createRadialGradient(lp.x, lp.y, 4 * sc, lp.x, lp.y, r);
+        grad.addColorStop(0, `rgba(255,255,255,${0.76 * flick})`);
+        grad.addColorStop(0.55, `rgba(255,255,255,${0.32 * flick})`);
+        grad.addColorStop(1, 'rgba(255,255,255,0)');
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.arc(lp.x, lp.y, r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    // Слабое синеватое свечение из окон (усиливается при молнии)
+    const winAlpha = 0.22 + flash * 0.72;
+    const winPositions = [
+      { x: 6.5 * TILE_SIZE, y: 2.8 * TILE_SIZE, r: 120 },
+      { x: 16 * TILE_SIZE, y: 2.8 * TILE_SIZE, r: 110 },
+      { x: 25 * TILE_SIZE, y: 2.8 * TILE_SIZE, r: 110 },
+      { x: 7.5 * TILE_SIZE, y: 18.8 * TILE_SIZE, r: 130 },
+      { x: 17.5 * TILE_SIZE, y: 18.8 * TILE_SIZE, r: 125 },
+      { x: 26 * TILE_SIZE, y: 18.8 * TILE_SIZE, r: 145 },
+      { x: 2.8 * TILE_SIZE, y: 10.5 * TILE_SIZE, r: 110 },
+    ];
+    for (const w of winPositions) {
+      const lp = toLocal(w.x, w.y);
+      const r = w.r * sc;
+      const grad = ctx.createRadialGradient(lp.x, lp.y, 4 * sc, lp.x, lp.y, r);
+      grad.addColorStop(0, `rgba(255,255,255,${winAlpha})`);
+      grad.addColorStop(1, 'rgba(255,255,255,0)');
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.arc(lp.x, lp.y, r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // 3. Накладываем маску темноты поверх основного холста
+    mainCtx.drawImage(this.lightCanvas, 0, 0, viewW, viewH);
+
+    // 4. Тёплый цветовой отблеск фонарика + пылинки в луче
+    if (beamActive && conePoly) {
+      mainCtx.save();
+      mainCtx.translate(-camX, -camY);
+      mainCtx.globalCompositeOperation = 'screen';
+      mainCtx.beginPath();
+      conePoly.forEach((pt, idx) => {
+        if (idx === 0) mainCtx.moveTo(pt.x, pt.y);
+        else mainCtx.lineTo(pt.x, pt.y);
+      });
+      mainCtx.closePath();
+      const ox = state.player.x + Math.cos(state.player.angle) * 8;
+      const oy = state.player.y + Math.sin(state.player.angle) * 8;
+      const range = state.player.flashlightRange * (state.player.battery < 18 ? 0.78 : 1);
+      const warm = mainCtx.createRadialGradient(ox, oy, 8, ox, oy, range);
+      const f = state.player.flashlightFlicker;
+      warm.addColorStop(0, `rgba(255, 224, 166, ${0.34 * f})`);
+      warm.addColorStop(0.5, `rgba(235, 190, 120, ${0.14 * f})`);
+      warm.addColorStop(1, 'rgba(180, 130, 80, 0)');
+      mainCtx.fillStyle = warm;
+      mainCtx.fill();
+
+      // Пыль внутри луча света (клип по полигону конуса)
+      mainCtx.clip();
+      mainCtx.fillStyle = `rgba(255, 238, 200, ${0.52 * f})`;
+      for (const p of this.dust) {
+        const dx = p.x - ox;
+        const dy = p.y - oy;
+        if (dx * dx + dy * dy > range * range) continue;
+        const alpha = 0.25 + Math.sin(p.phase * 2.1) * 0.25;
+        mainCtx.globalAlpha = Math.max(0.08, alpha * f);
+        mainCtx.beginPath();
+        mainCtx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+        mainCtx.fill();
+      }
+      mainCtx.restore();
+    }
+
+    // 5. Тёплые отблески от ночника, камина и лампочек
+    mainCtx.save();
+    mainCtx.translate(-camX, -camY);
+    mainCtx.globalCompositeOperation = 'screen';
+
+    if (state.atmosphere.bedroomNightlight > 0.04) {
+      const nlX = 5.9 * TILE_SIZE;
+      const nlY = 3.55 * TILE_SIZE;
+      const g = mainCtx.createRadialGradient(nlX, nlY, 4, nlX, nlY, 120);
+      g.addColorStop(0, `rgba(255, 180, 96, ${0.34 * state.atmosphere.bedroomNightlight})`);
+      g.addColorStop(1, 'rgba(255, 140, 60, 0)');
+      mainCtx.fillStyle = g;
+      mainCtx.beginPath();
+      mainCtx.arc(nlX, nlY, 120, 0, Math.PI * 2);
+      mainCtx.fill();
+    }
+
+    {
+      const fx = 4.05 * TILE_SIZE;
+      const fy = 13.7 * TILE_SIZE;
+      const g = mainCtx.createRadialGradient(fx, fy, 4, fx, fy, 95);
+      g.addColorStop(0, 'rgba(255, 118, 52, 0.28)');
+      g.addColorStop(1, 'rgba(180, 60, 20, 0)');
+      mainCtx.fillStyle = g;
+      mainCtx.beginPath();
+      mainCtx.arc(fx, fy, 95, 0, Math.PI * 2);
+      mainCtx.fill();
+    }
+
+    if (state.progress.powerOn) {
+      for (const bulb of CEILING_LIGHTS) {
+        const flick = Math.sin(state.time * 11 + bulb.flickerPhase) > 0.94 ? 0.45 : 1;
+        const g = mainCtx.createRadialGradient(bulb.x, bulb.y, 4, bulb.x, bulb.y, bulb.radius);
+        g.addColorStop(0, bulb.color);
+        g.addColorStop(1, 'rgba(255, 190, 110, 0)');
+        mainCtx.globalAlpha = flick;
+        mainCtx.fillStyle = g;
+        mainCtx.beginPath();
+        mainCtx.arc(bulb.x, bulb.y, bulb.radius, 0, Math.PI * 2);
+        mainCtx.fill();
+      }
+      mainCtx.globalAlpha = 1;
+    }
+
+    // Вспышка молнии по краям окон
+    if (flash > 0.08) {
+      mainCtx.fillStyle = `rgba(190, 218, 255, ${flash * 0.14})`;
+      mainCtx.fillRect(camX, camY, viewW, viewH);
+    }
+    mainCtx.restore();
+
+    // 6. Сильное дыхание/виньетка напряжения + краевые тени
+    const tension = state.atmosphere.tension;
+    const pulse = 0.5 + 0.5 * Math.sin(state.time * (2.6 + tension * 5.8));
+    const vigInner = Math.max(viewW, viewH) * (0.28 - tension * 0.10);
+    const vigOuter = Math.max(viewW, viewH) * 0.68;
+    const vig = mainCtx.createRadialGradient(
+      viewW / 2,
+      viewH / 2,
+      Math.max(40, vigInner),
+      viewW / 2,
+      viewH / 2,
+      vigOuter
+    );
+    const redTint = tension > 0.52 ? Math.round((tension - 0.52) * 90) : 0;
+    vig.addColorStop(0, 'rgba(0,0,0,0)');
+    vig.addColorStop(1, `rgba(${redTint}, 2, 6, ${Math.min(0.92, 0.42 + tension * 0.38 + pulse * tension * 0.12)})`);
+    mainCtx.fillStyle = vig;
+    mainCtx.fillRect(0, 0, viewW, viewH);
+
+    // Тревожная тень на краю экрана от мимика
+    if (state.atmosphere.edgeShadowAlpha > 0.02) {
+      const side = state.atmosphere.whisperSide;
+      const sx = side < 0 ? 0 : viewW;
+      const gx = mainCtx.createRadialGradient(sx, viewH * 0.5, 20, sx, viewH * 0.5, 340);
+      gx.addColorStop(0, `rgba(10, 4, 8, ${state.atmosphere.edgeShadowAlpha * 0.85})`);
+      gx.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      mainCtx.fillStyle = gx;
+      mainCtx.fillRect(0, 0, viewW, viewH);
+    }
+
+    // Вспышка удара / испуга
+    if (state.damageFlash > 0.01) {
+      mainCtx.fillStyle = `rgba(120, 12, 18, ${state.damageFlash * 0.55})`;
+      mainCtx.fillRect(0, 0, viewW, viewH);
+    }
+
+    // 7. Лёгкое плёночное зерно
+    mainCtx.save();
+    mainCtx.globalAlpha = 0.08 + tension * 0.08;
+    const ox = Math.floor((state.time * 120) % 180);
+    const oy = Math.floor((state.time * 93) % 180);
+    const pattern = mainCtx.createPattern(this.grainCanvas, 'repeat');
+    if (pattern) {
+      mainCtx.translate(-ox, -oy);
+      mainCtx.fillStyle = pattern;
+      mainCtx.fillRect(ox, oy, viewW, viewH);
+    }
+    mainCtx.restore();
+  }
+}
+
+
+/* ===== src/ai.js ===== */
+// ИИ сущности-мимика: патрулирование, реакция на свет и бег, стук в двери, шёпот и потеря игрока при скрытии
+
+
+
+function pickRandom(arr) {
+  return arr[Math.floor(Math.random() * arr.length)];
+}
+
+function awakenMimic(state) {
+  if (state.mimic.active) return;
+  state.mimic.active = true;
+  state.mimic.state = 'patrol';
+  state.mimic.stateTimer = 2;
+  state.mimic.x = 18.6 * TILE_SIZE;
+  state.mimic.y = 16.6 * TILE_SIZE;
+  state.progress.mimicAwakened = true;
+}
+
+function moveMimicToVerandaSilhouette(state) {
+  const m = state.mimic;
+  m.verandaSilhouette = true;
+  m.state = 'veranda_wait';
+  m.x = 26.0 * TILE_SIZE;
+  m.y = 19.85 * TILE_SIZE;
+  m.angle = -Math.PI / 2;
+  m.path = [];
+}
+
+function chooseNextPatrolPoint(state, doors) {
+  const candidates = PATROL_POINTS.filter((pt) => {
+    // Не патрулировать запертую кладовку
+    if (pt.room === 'pantry' && !state.progress.unlockedPantry) return false;
+    // Не заходить в стартовую спальню, пока не восстановлен свет
+    if (pt.room === 'bedroom' && !state.progress.powerOn) return false;
+    // Избегать точки, где мимик уже стоит
+    const dx = pt.x - state.mimic.x;
+    const dy = pt.y - state.mimic.y;
+    return dx * dx + dy * dy > 160 * 160;
+  });
+  const pool = candidates.length > 0 ? candidates : PATROL_POINTS;
+  return pickRandom(pool);
+}
+
+function updateMimicAI(state, dt, world, audio, callbacks) {
+  const m = state.mimic;
+  const p = state.player;
+  const atm = state.atmosphere;
+
+  m.swayPhase += dt * 3.1;
+
+  // Затухание шёпота / стука / краевой тени
+  if (atm.whisperTimer > 0) {
+    atm.whisperTimer = Math.max(0, atm.whisperTimer - dt);
+  }
+  if (atm.knockTimer > 0) {
+    atm.knockTimer = Math.max(0, atm.knockTimer - dt);
+  }
+  atm.edgeShadowAlpha = Math.max(0, atm.edgeShadowAlpha - dt * 0.45);
+
+  if (!m.active || m.verandaSilhouette) {
+    return;
+  }
+
+  // Если игрок открыл веранду — мимик переходит к стеклянной двери как финальная сцена
+  if (state.progress.unlockedVeranda && p.currentRoom === 'veranda') {
+    moveMimicToVerandaSilhouette(state);
+    return;
+  }
+
+  // Обновляем след теней
+  if (Math.random() < dt * 8) {
+    m.trail.push({ x: m.x, y: m.y, alpha: 0.36 });
+    if (m.trail.length > 10) m.trail.shift();
+  }
+  for (let i = m.trail.length - 1; i >= 0; i--) {
+    m.trail[i].alpha -= dt * 0.65;
+    if (m.trail[i].alpha <= 0) m.trail.splice(i, 1);
+  }
+
+  const dx = p.x - m.x;
+  const dy = p.y - m.y;
+  const distToPlayer = Math.hypot(dx, dy);
+
+  // Реакция на близость мимика — тревожный шёпот и тени на краю экрана
+  if (distToPlayer < 460 && !p.hidingInId) {
+    m.whisperCooldown -= dt;
+    if (m.whisperCooldown <= 0) {
+      atm.whisperText = pickRandom(MIMIC_WHISPERS);
+      atm.whisperTimer = 3.1;
+      atm.whisperSide = Math.random() < 0.5 ? -1 : 1;
+      atm.edgeShadowAlpha = 0.85;
+      audio?.playMimicWhisper(Math.max(0.25, 1 - distToPlayer / 480));
+      m.whisperCooldown = 9 + Math.random() * 8;
+    }
+  } else if (distToPlayer < 260 && p.hidingInId) {
+    m.whisperCooldown -= dt * 0.8;
+    if (m.whisperCooldown <= 0) {
+      atm.whisperText = '«Я знаю, что ты рядом... слышу дыхание.»';
+      atm.whisperTimer = 2.6;
+      atm.whisperSide = Math.random() < 0.5 ? -1 : 1;
+      atm.edgeShadowAlpha = 0.7;
+      audio?.playMimicWhisper(0.55);
+      m.whisperCooldown = 10 + Math.random() * 7;
+    }
+  }
+
+  // Стук в ближайшую закрытую дверь
+  m.knockCooldown -= dt;
+  if (m.knockCooldown <= 0 && m.state !== 'stunned') {
+    const nearClosedDoor = world.doors.find((d) => {
+      if (d.isOpen || d.isArch) return false;
+      const cx = ((d.cols[0] + d.cols[1] + 1) / 2) * TILE_SIZE;
+      const cy = ((d.rows[0] + d.rows[1] + 1) / 2) * TILE_SIZE;
+      return Math.hypot(cx - p.x, cy - p.y) < 380 && Math.hypot(cx - m.x, cy - m.y) < 340;
+    });
+    if (nearClosedDoor) {
+      const cx = ((nearClosedDoor.cols[0] + nearClosedDoor.cols[1] + 1) / 2) * TILE_SIZE;
+      const cy = ((nearClosedDoor.rows[0] + nearClosedDoor.rows[1] + 1) / 2) * TILE_SIZE;
+      atm.knockText = pickRandom(MIMIC_KNOCKS);
+      atm.knockTimer = 3.0;
+      atm.knockX = cx;
+      atm.knockY = cy;
+      audio?.playDoorKnock();
+      m.knockCooldown = 14 + Math.random() * 9;
+    } else {
+      m.knockCooldown = 4.5;
+    }
+  }
+
+  // Проверка состояния оглушения
+  if (m.state === 'stunned') {
+    m.stunTimer -= dt;
+    if (m.stunTimer <= 0) {
+      m.state = 'retreating';
+      const far = chooseNextPatrolPoint(state, world.doors);
+      m.targetX = far.x;
+      m.targetY = far.y;
+      m.path = findPathBFS(world.grid, world.doors, world.furniture, m.x, m.y, far.x, far.y);
+      m.stateTimer = 6;
+    }
+    return;
+  }
+
+  // Проверяем, видит ли и слышит ли мимик игрока
+  const lightBoost = p.flashlightOn && p.battery > 0 && !p.hidingInId ? 1.55 : 0.65;
+  const detectRange = (state.progress.powerOn ? 230 : 205) * lightBoost;
+  const hasLOS =
+    distToPlayer < detectRange &&
+    hasLineOfSight(m.x, m.y, p.x, p.y, world.occluders);
+
+  const playerVisible =
+    hasLOS && (!p.hidingInId || m.sawHideSpotId === p.hidingInId);
+
+  const hearsPlayer =
+    !p.hidingInId &&
+    p.noiseLevel > 0.35 &&
+    distToPlayer < 210 + p.noiseLevel * 240;
+
+  if (playerVisible) {
+    m.awareness = Math.min(1, m.awareness + dt * (distToPlayer < 130 ? 2.4 : 1.05));
+    m.lastSeenPlayerX = p.x;
+    m.lastSeenPlayerY = p.y;
+    if (m.awareness >= 0.45 && m.state !== 'retreating') {
+      m.state = 'chase';
+      m.stateTimer = 5.5;
+    }
+  } else if (hearsPlayer && m.state !== 'retreating') {
+    m.awareness = Math.min(1, m.awareness + dt * 0.75);
+    m.lastSeenPlayerX = p.x;
+    m.lastSeenPlayerY = p.y;
+    if (m.state === 'patrol') {
+      m.state = 'investigate';
+      m.targetX = p.x;
+      m.targetY = p.y;
+      m.path = findPathBFS(world.grid, world.doors, world.furniture, m.x, m.y, p.x, p.y);
+      m.stateTimer = 7;
+    }
+  } else {
+    m.awareness = Math.max(0, m.awareness - dt * 0.28);
+  }
+
+  // Переходы между состояниями
+  m.stateTimer -= dt;
+  m.pathRecalcTimer -= dt;
+
+  if (m.state === 'chase') {
+    if (!playerVisible && m.stateTimer <= 0) {
+      m.state = 'investigate';
+      m.targetX = m.lastSeenPlayerX;
+      m.targetY = m.lastSeenPlayerY;
+      m.path = findPathBFS(
+        world.grid,
+        world.doors,
+        world.furniture,
+        m.x,
+        m.y,
+        m.targetX,
+        m.targetY
+      );
+      m.stateTimer = 4.5;
+    } else if (m.pathRecalcTimer <= 0) {
+      m.pathRecalcTimer = 0.45;
+      m.path = findPathBFS(
+        world.grid,
+        world.doors,
+        world.furniture,
+        m.x,
+        m.y,
+        m.lastSeenPlayerX,
+        m.lastSeenPlayerY
+      );
+    }
+  } else if (m.state === 'investigate') {
+    if (m.stateTimer <= 0 || m.path.length === 0) {
+      m.state = 'patrol';
+      const next = chooseNextPatrolPoint(state, world.doors);
+      m.targetX = next.x;
+      m.targetY = next.y;
+      m.path = findPathBFS(world.grid, world.doors, world.furniture, m.x, m.y, next.x, next.y);
+      m.stateTimer = 8;
+    }
+  } else if (m.state === 'retreating') {
+    if (m.stateTimer <= 0 || m.path.length === 0) {
+      m.state = 'patrol';
+      m.sawHideSpotId = null;
+    }
+  } else {
+    // patrol
+    if (m.path.length === 0 || m.stateTimer <= 0) {
+      const next = chooseNextPatrolPoint(state, world.doors);
+      m.targetX = next.x;
+      m.targetY = next.y;
+      m.path = findPathBFS(world.grid, world.doors, world.furniture, m.x, m.y, next.x, next.y);
+      m.stateTimer = 11;
+    }
+  }
+
+  // Скорость (усиливается слегка после включения электричества — финал ближе!)
+  const powerMult = state.progress.powerOn ? 1.12 : 1.0;
+  let speed = m.speedPatrol * powerMult;
+  if (m.state === 'investigate') speed = m.speedInvestigate * powerMult;
+  if (m.state === 'chase') speed = m.speedChase * powerMult;
+  if (m.state === 'retreating') speed = m.speedInvestigate * 1.15;
+
+  // Движение по пути
+  if (m.path.length > 0) {
+    const wp = m.path[0];
+    const wdx = wp.x - m.x;
+    const wdy = wp.y - m.y;
+    const wdist = Math.hypot(wdx, wdy);
+
+    if (wdist < 16) {
+      m.path.shift();
+    } else {
+      const vx = (wdx / wdist) * speed;
+      const vy = (wdy / wdist) * speed;
+      m.x += vx * dt;
+      m.y += vy * dt;
+      m.angle = Math.atan2(wdy, wdx);
+    }
+  }
+
+  // Если рядом с незапертой закрытой дверью — медленно приоткрывает её со скрипом
+  for (const d of world.doors) {
+    if (d.locked || d.isOpen) continue;
+    const cx = ((d.cols[0] + d.cols[1] + 1) / 2) * TILE_SIZE;
+    const cy = ((d.rows[0] + d.rows[1] + 1) / 2) * TILE_SIZE;
+    if (Math.hypot(cx - m.x, cy - m.y) < 54) {
+      d.isOpen = true;
+      world.rebuildGeometry();
+      if (Math.hypot(cx - p.x, cy - p.y) < 420) {
+        audio?.playDoorCreak(0.65);
+        atm.knockText = 'Скрипнула дверь…';
+        atm.knockTimer = 1.8;
+        atm.knockX = cx;
+        atm.knockY = cy;
+      }
+    }
+  }
+
+  // Коллизии со стенами/мебелью (только по твёрдым препятствиям; мимик проходит мягко)
+  resolveCircleCollisions(m, world.solidRects);
+  m.lastKnownRoom = getRoomAt(m.x, m.y).id;
+
+  // Столкновение с игроком
+  if (!p.hidingInId && m.state !== 'stunned' && m.state !== 'retreating') {
+    const finalDist = Math.hypot(p.x - m.x, p.y - m.y);
+    if (finalDist < p.radius + m.radius + 4) {
+      callbacks.onPlayerCaught?.();
+    }
+  }
+}
+
+
+/* ===== src/audio.js ===== */
+// Процедурный звук на базе Web Audio API (без внешних файлов)
+
+class SoundEngine {
+  constructor() {
+    this.ctx = null;
+    this.master = null;
+    this.rainGain = null;
+    this.windGain = null;
+    this.humGain = null;
+    this.noiseBuffer = null;
+    this.muted = false;
+    this.initialized = false;
+    this.heartbeatAccum = 0;
+  }
+
+  init() {
+    if (this.initialized) {
+      if (this.ctx && this.ctx.state === 'suspended') {
+        this.ctx.resume().catch(() => {});
+      }
+      return;
+    }
+
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtx) return;
+
+    this.ctx = new AudioCtx();
+    this.master = this.ctx.createGain();
+    this.master.gain.value = this.muted ? 0 : 0.72;
+    this.master.connect(this.ctx.destination);
+
+    // Создаём буфер белого/розоватого шума (2 секунды)
+    const sr = this.ctx.sampleRate;
+    const len = sr * 2;
+    this.noiseBuffer = this.ctx.createBuffer(1, len, sr);
+    const data = this.noiseBuffer.getChannelData(0);
+    let b0 = 0, b1 = 0, b2 = 0;
+    for (let i = 0; i < len; i++) {
+      const white = Math.random() * 2 - 1;
+      b0 = 0.997 * b0 + white * 0.029;
+      b1 = 0.985 * b1 + white * 0.032;
+      b2 = 0.950 * b2 + white * 0.048;
+      data[i] = Math.max(-1, Math.min(1, (b0 + b1 + b2 + white * 0.16) * 0.55));
+    }
+
+    this.startAmbience();
+    this.initialized = true;
+  }
+
+  startAmbience() {
+    const ctx = this.ctx;
+
+    // 1. Фоновый шум дождя за окнами дома
+    const rainSrc = ctx.createBufferSource();
+    rainSrc.buffer = this.noiseBuffer;
+    rainSrc.loop = true;
+
+    const rainFilter = ctx.createBiquadFilter();
+    rainFilter.type = 'lowpass';
+    rainFilter.frequency.value = 1150;
+
+    const rainHigh = ctx.createBiquadFilter();
+    rainHigh.type = 'highpass';
+    rainHigh.frequency.value = 240;
+
+    this.rainGain = ctx.createGain();
+    this.rainGain.gain.value = 0.16;
+
+    rainSrc.connect(rainFilter);
+    rainFilter.connect(rainHigh);
+    rainHigh.connect(this.rainGain);
+    this.rainGain.connect(this.master);
+    rainSrc.start();
+
+    // 2. Низкий гул ветра с медленным дыханием
+    const windSrc = ctx.createBufferSource();
+    windSrc.buffer = this.noiseBuffer;
+    windSrc.loop = true;
+
+    const windFilter = ctx.createBiquadFilter();
+    windFilter.type = 'bandpass';
+    windFilter.frequency.value = 140;
+    windFilter.Q.value = 2.6;
+
+    const lfo = ctx.createOscillator();
+    const lfoGain = ctx.createGain();
+    lfo.frequency.value = 0.09;
+    lfoGain.gain.value = 55;
+    lfo.connect(lfoGain);
+    lfoGain.connect(windFilter.frequency);
+    lfo.start();
+
+    this.windGain = ctx.createGain();
+    this.windGain.gain.value = 0.14;
+
+    windSrc.connect(windFilter);
+    windFilter.connect(this.windGain);
+    this.windGain.connect(this.master);
+    windSrc.start();
+
+    // 3. Еле слышный гул ламп после включения щитка (сначала 0)
+    const humOsc = ctx.createOscillator();
+    humOsc.type = 'triangle';
+    humOsc.frequency.value = 58;
+    const humFilter = ctx.createBiquadFilter();
+    humFilter.type = 'lowpass';
+    humFilter.frequency.value = 130;
+    this.humGain = ctx.createGain();
+    this.humGain.gain.value = 0;
+
+    humOsc.connect(humFilter);
+    humFilter.connect(this.humGain);
+    this.humGain.connect(this.master);
+    humOsc.start();
+  }
+
+  setMuted(muted) {
+    this.muted = muted;
+    if (this.master && this.ctx) {
+      this.master.gain.setTargetAtTime(muted ? 0 : 0.72, this.ctx.currentTime, 0.05);
+    }
+  }
+
+  setPowerHum(on) {
+    if (!this.humGain || !this.ctx) return;
+    this.humGain.gain.setTargetAtTime(on ? 0.032 : 0, this.ctx.currentTime, 0.4);
+  }
+
+  // Пульсирующее сердцебиение, зависящее от напряжения
+  updateHeartbeat(dt, tension) {
+    if (!this.initialized || this.muted || tension < 0.28) {
+      this.heartbeatAccum = 0;
+      return;
+    }
+    const bpm = 54 + tension * 72; // 54..126 BPM
+    const interval = 60 / bpm;
+    this.heartbeatAccum += dt;
+    if (this.heartbeatAccum >= interval) {
+      this.heartbeatAccum -= interval;
+      this.playHeartbeatBeat(Math.min(1, (tension - 0.22) * 1.15));
+    }
+  }
+
+  playHeartbeatBeat(vol) {
+    const ctx = this.ctx;
+    const t = ctx.currentTime;
+    const beat = (offset, freq, gainScale) => {
+      const osc = ctx.createOscillator();
+      const g = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(freq, t + offset);
+      osc.frequency.exponentialRampToValueAtTime(28, t + offset + 0.14);
+      g.gain.setValueAtTime(0.0001, t + offset);
+      g.gain.exponentialRampToValueAtTime(0.24 * vol * gainScale, t + offset + 0.018);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + offset + 0.16);
+      osc.connect(g);
+      g.connect(this.master);
+      osc.start(t + offset);
+      osc.stop(t + offset + 0.18);
+    };
+    beat(0, 62, 1.0);
+    beat(0.16, 52, 0.65);
+  }
+
+  // Щелчок фонарика
+  playFlashlightClick(on) {
+    if (!this.initialized || this.muted) return;
+    const ctx = this.ctx;
+    const t = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const g = ctx.createGain();
+    osc.type = 'square';
+    osc.frequency.setValueAtTime(on ? 1900 : 1200, t);
+    osc.frequency.exponentialRampToValueAtTime(on ? 720 : 480, t + 0.025);
+    g.gain.setValueAtTime(0.11, t);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.032);
+    osc.connect(g);
+    g.connect(this.master);
+    osc.start(t);
+    osc.stop(t + 0.036);
+  }
+
+  // Шаги по старому дереву или плитке
+  playFootstep(sprinting, roomFloor) {
+    if (!this.initialized || this.muted || !this.noiseBuffer) return;
+    const ctx = this.ctx;
+    const t = ctx.currentTime;
+
+    const src = ctx.createBufferSource();
+    src.buffer = this.noiseBuffer;
+
+    const filter = ctx.createBiquadFilter();
+    const isTile = roomFloor && roomFloor.startsWith('tile_');
+    filter.type = 'bandpass';
+    filter.frequency.value = (isTile ? 520 : 210) + (Math.random() * 65 - 32);
+    filter.Q.value = isTile ? 2.8 : 1.6;
+
+    const g = ctx.createGain();
+    const amp = sprinting ? 0.18 : 0.085;
+    g.gain.setValueAtTime(amp, t);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + (sprinting ? 0.1 : 0.075));
+
+    src.connect(filter);
+    filter.connect(g);
+    g.connect(this.master);
+    src.start(t);
+    src.stop(t + 0.11);
+
+    // Редкий тихий скрип половицы
+    if (!isTile && Math.random() < 0.22) {
+      const creak = ctx.createOscillator();
+      const cg = ctx.createGain();
+      creak.type = 'sawtooth';
+      const f0 = 160 + Math.random() * 80;
+      creak.frequency.setValueAtTime(f0, t + 0.02);
+      creak.frequency.exponentialRampToValueAtTime(f0 * 0.72, t + 0.12);
+      const cf = ctx.createBiquadFilter();
+      cf.type = 'bandpass';
+      cf.frequency.value = 420;
+      cf.Q.value = 5;
+      cg.gain.setValueAtTime(0.022, t + 0.02);
+      cg.gain.exponentialRampToValueAtTime(0.0001, t + 0.13);
+      creak.connect(cf);
+      cf.connect(cg);
+      cg.connect(this.master);
+      creak.start(t + 0.02);
+      creak.stop(t + 0.14);
+    }
+  }
+
+  // Скрип двери
+  playDoorCreak(volume = 0.8) {
+    if (!this.initialized || this.muted) return;
+    const ctx = this.ctx;
+    const t = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    osc.type = 'sawtooth';
+    osc.frequency.setValueAtTime(240 + Math.random() * 40, t);
+    osc.frequency.exponentialRampToValueAtTime(125, t + 0.42);
+    const filter = ctx.createBiquadFilter();
+    filter.type = 'bandpass';
+    filter.frequency.setValueAtTime(520, t);
+    filter.frequency.exponentialRampToValueAtTime(260, t + 0.42);
+    filter.Q.value = 6.5;
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.001, t);
+    g.gain.linearRampToValueAtTime(0.09 * volume, t + 0.06);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.45);
+    osc.connect(filter);
+    filter.connect(g);
+    g.connect(this.master);
+    osc.start(t);
+    osc.stop(t + 0.48);
+  }
+
+  // Открытие замка ключом
+  playUnlock() {
+    if (!this.initialized || this.muted) return;
+    const ctx = this.ctx;
+    const t = ctx.currentTime;
+    [0, 0.11].forEach((offset, i) => {
+      const osc = ctx.createOscillator();
+      const g = ctx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(i === 0 ? 920 : 1280, t + offset);
+      osc.frequency.exponentialRampToValueAtTime(320, t + offset + 0.06);
+      g.gain.setValueAtTime(0.14, t + offset);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + offset + 0.08);
+      osc.connect(g);
+      g.connect(this.master);
+      osc.start(t + offset);
+      osc.stop(t + offset + 0.09);
+    });
+  }
+
+  // Подбор предмета / улики / батарейки
+  playPickup(kind = 'item') {
+    if (!this.initialized || this.muted) return;
+    const ctx = this.ctx;
+    const t = ctx.currentTime;
+    const notes = kind === 'clue' ? [392, 493.88, 587.33] : kind === 'key' ? [523.25, 659.25] : [440, 554.37];
+    notes.forEach((freq, idx) => {
+      const osc = ctx.createOscillator();
+      const g = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(freq, t + idx * 0.07);
+      g.gain.setValueAtTime(0.0001, t + idx * 0.07);
+      g.gain.exponentialRampToValueAtTime(0.09, t + idx * 0.07 + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + idx * 0.07 + 0.35);
+      osc.connect(g);
+      g.connect(this.master);
+      osc.start(t + idx * 0.07);
+      osc.stop(t + idx * 0.07 + 0.38);
+    });
+  }
+
+  // Включение щитка
+  playBreakerThrow() {
+    if (!this.initialized || this.muted) return;
+    const ctx = this.ctx;
+    const t = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const g = ctx.createGain();
+    osc.type = 'square';
+    osc.frequency.setValueAtTime(140, t);
+    osc.frequency.exponentialRampToValueAtTime(48, t + 0.16);
+    g.gain.setValueAtTime(0.24, t);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.22);
+    osc.connect(g);
+    g.connect(this.master);
+    osc.start(t);
+    osc.stop(t + 0.24);
+    this.setPowerHum(true);
+  }
+
+  // Гром после вспышки молнии
+  playThunder(intensity = 0.8) {
+    if (!this.initialized || this.muted || !this.noiseBuffer) return;
+    const ctx = this.ctx;
+    const t = ctx.currentTime;
+
+    const src = ctx.createBufferSource();
+    src.buffer = this.noiseBuffer;
+    const filter = ctx.createBiquadFilter();
+    filter.type = 'lowpass';
+    filter.frequency.setValueAtTime(340, t);
+    filter.frequency.exponentialRampToValueAtTime(72, t + 2.6);
+
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.001, t);
+    g.gain.linearRampToValueAtTime(0.45 * intensity, t + 0.12);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 2.8);
+
+    src.connect(filter);
+    filter.connect(g);
+    g.connect(this.master);
+    src.start(t);
+    src.stop(t + 3.0);
+  }
+
+  // Стук в дверь
+  playDoorKnock() {
+    if (!this.initialized || this.muted) return;
+    const ctx = this.ctx;
+    const t = ctx.currentTime;
+    [0, 0.34, 0.68].forEach((offset) => {
+      const osc = ctx.createOscillator();
+      const g = ctx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(118 + Math.random() * 14, t + offset);
+      osc.frequency.exponentialRampToValueAtTime(46, t + offset + 0.08);
+      g.gain.setValueAtTime(0.24, t + offset);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + offset + 0.11);
+      osc.connect(g);
+      g.connect(this.master);
+      osc.start(t + offset);
+      osc.stop(t + offset + 0.12);
+    });
+  }
+
+  // Искажённый радиошум / шёпот рядом с мимиком
+  playMimicWhisper(intensity = 0.6) {
+    if (!this.initialized || this.muted || !this.noiseBuffer) return;
+    const ctx = this.ctx;
+    const t = ctx.currentTime;
+
+    const src = ctx.createBufferSource();
+    src.buffer = this.noiseBuffer;
+
+    const bp = ctx.createBiquadFilter();
+    bp.type = 'bandpass';
+    bp.frequency.setValueAtTime(900, t);
+    bp.frequency.linearRampToValueAtTime(1650, t + 0.35);
+    bp.frequency.linearRampToValueAtTime(620, t + 0.9);
+    bp.Q.value = 8;
+
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.001, t);
+    g.gain.linearRampToValueAtTime(0.11 * intensity, t + 0.18);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 1.05);
+
+    src.connect(bp);
+    bp.connect(g);
+    g.connect(this.master);
+    src.start(t);
+    src.stop(t + 1.1);
+  }
+
+  // Резкий испуг / столкновение
+  playSting() {
+    if (!this.initialized || this.muted) return;
+    const ctx = this.ctx;
+    const t = ctx.currentTime;
+    [96, 102, 415].forEach((freq, i) => {
+      const osc = ctx.createOscillator();
+      const g = ctx.createGain();
+      osc.type = i === 2 ? 'sawtooth' : 'sine';
+      osc.frequency.setValueAtTime(freq, t);
+      osc.frequency.exponentialRampToValueAtTime(freq * (i === 2 ? 0.58 : 0.48), t + 0.95);
+      g.gain.setValueAtTime(i === 2 ? 0.08 : 0.22, t);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 1.0);
+      osc.connect(g);
+      g.connect(this.master);
+      osc.start(t);
+      osc.stop(t + 1.05);
+    });
+  }
+
+  // Тёплый аккорд хорошей концовки (Maj9 аналоговое звучание)
+  playWarmEndingChord() {
+    if (!this.initialized || this.muted) return;
+    const ctx = this.ctx;
+    const t = ctx.currentTime;
+    const freqs = [220, 277.18, 329.63, 415.30, 493.88]; // A Maj9
+    freqs.forEach((f, idx) => {
+      const osc = ctx.createOscillator();
+      const filter = ctx.createBiquadFilter();
+      const g = ctx.createGain();
+      osc.type = idx < 2 ? 'sine' : 'triangle';
+      osc.frequency.setValueAtTime(f, t + idx * 0.09);
+      osc.detune.value = (idx - 2) * 3.5;
+      filter.type = 'lowpass';
+      filter.frequency.setValueAtTime(1400, t);
+      filter.frequency.linearRampToValueAtTime(700, t + 4.5);
+
+      g.gain.setValueAtTime(0.0001, t + idx * 0.09);
+      g.gain.linearRampToValueAtTime(0.068, t + idx * 0.09 + 0.65);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 4.8);
+
+      osc.connect(filter);
+      filter.connect(g);
+      g.connect(this.master);
+      osc.start(t + idx * 0.09);
+      osc.stop(t + 5.0);
+    });
+  }
+
+  // Одиночная тревожная нота для третьей концовки
+  playAloneEnding() {
+    if (!this.initialized || this.muted) return;
+    const ctx = this.ctx;
+    const t = ctx.currentTime;
+    [220, 233.08, 329.63].forEach((f, i) => {
+      const osc = ctx.createOscillator();
+      const g = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(f, t + i * 0.14);
+      g.gain.setValueAtTime(0.0001, t + i * 0.14);
+      g.gain.linearRampToValueAtTime(0.06, t + i * 0.14 + 0.4);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 3.8);
+      osc.connect(g);
+      g.connect(this.master);
+      osc.start(t + i * 0.14);
+      osc.stop(t + 4.0);
+    });
+  }
+}
+
+
+/* ===== src/renderer.js ===== */
+// Процедурный рендерер 2D-мира: фактурные полы, обои, дождь и лес, мебель, персонажи, подсказки
+
+
+class WorldRenderer {
+  constructor() {
+    this.patterns = {};
+    this.rainDrops = Array.from({ length: 140 }, () => ({
+      x: Math.random() * WORLD_WIDTH,
+      y: Math.random() * WORLD_HEIGHT,
+      len: 16 + Math.random() * 18,
+      speed: 440 + Math.random() * 180,
+      alpha: 0.16 + Math.random() * 0.22,
+    }));
+    this.trees = [
+      { x: 46, y: 58, r: 34 }, { x: 140, y: 38, r: 40 }, { x: 280, y: 42, r: 30 },
+      { x: 460, y: 30, r: 36 }, { x: 640, y: 40, r: 38 }, { x: 860, y: 34, r: 42 },
+      { x: 1090, y: 46, r: 36 }, { x: 1290, y: 36, r: 40 }, { x: 1460, y: 60, r: 38 },
+      { x: 38, y: 270, r: 36 }, { x: 32, y: 480, r: 40 }, { x: 42, y: 740, r: 35 },
+      { x: 38, y: 970, r: 42 }, { x: 220, y: 1018, r: 38 }, { x: 520, y: 1010, r: 34 },
+      { x: 930, y: 1016, r: 36 }, { x: 1490, y: 290, r: 38 }, { x: 1495, y: 560, r: 42 },
+      { x: 1492, y: 830, r: 34 }, { x: 1470, y: 1004, r: 40 },
+    ];
+    this.initTextures();
+  }
+
+  makeWoodPattern(base, grain, seam) {
+    const c = document.createElement('canvas');
+    c.width = 96;
+    c.height = 96;
+    const g = c.getContext('2d');
+    g.fillStyle = base;
+    g.fillRect(0, 0, 96, 96);
+
+    for (let y = 0; y < 96; y += 24) {
+      g.fillStyle = y % 48 === 0 ? 'rgba(255,255,255,0.025)' : 'rgba(0,0,0,0.04)';
+      g.fillRect(0, y, 96, 24);
+      // Волокна
+      g.strokeStyle = grain;
+      g.lineWidth = 1;
+      for (let k = 0; k < 5; k++) {
+        g.beginPath();
+        const yy = y + 3 + k * 4.5;
+        g.moveTo(0, yy);
+        g.bezierCurveTo(32, yy + (k % 2 ? 1.5 : -1.5), 64, yy - 1, 96, yy);
+        g.stroke();
+      }
+      // Стык досок
+      g.fillStyle = seam;
+      g.fillRect(0, y, 96, 1.5);
+      const offset = (y / 24) % 2 === 0 ? 34 : 68;
+      g.fillRect(offset, y, 1.5, 24);
+    }
+    return c;
+  }
+
+  makeTilePattern(c1, c2, grout) {
+    const c = document.createElement('canvas');
+    c.width = 64;
+    c.height = 64;
+    const g = c.getContext('2d');
+    g.fillStyle = grout;
+    g.fillRect(0, 0, 64, 64);
+    for (let r = 0; r < 2; r++) {
+      for (let col = 0; col < 2; col++) {
+        g.fillStyle = (r + col) % 2 === 0 ? c1 : c2;
+        g.fillRect(col * 32 + 1.5, r * 32 + 1.5, 29, 29);
+        g.fillStyle = 'rgba(255,255,255,0.03)';
+        g.fillRect(col * 32 + 2, r * 32 + 2, 28, 3);
+      }
+    }
+    return c;
+  }
+
+  initTextures() {
+    this.textures = {
+      wood_bedroom: this.makeWoodPattern('#3c312b', 'rgba(22,16,13,0.45)', '#221a16'),
+      wood_hall: this.makeWoodPattern('#423328', 'rgba(24,16,11,0.52)', '#241a13'),
+      wood_living: this.makeWoodPattern('#3f2c24', 'rgba(20,12,10,0.48)', '#211511'),
+      plank_pantry: this.makeWoodPattern('#38342f', 'rgba(20,18,16,0.5)', '#1e1c18'),
+      plank_veranda: this.makeWoodPattern('#2f3439', 'rgba(14,18,22,0.5)', '#191d22'),
+      tile_bath: this.makeTilePattern('#3f5155', '#354549', '#202a2d'),
+      tile_kitchen: this.makeTilePattern('#4c4b3f', '#3c3c33', '#23231d'),
+    };
+  }
+
+  ensurePatterns(ctx) {
+    if (Object.keys(this.patterns).length > 0) return;
+    for (const [k, canvas] of Object.entries(this.textures)) {
+      this.patterns[k] = ctx.createPattern(canvas, 'repeat');
+    }
+  }
+
+  update(dt) {
+    for (const drop of this.rainDrops) {
+      drop.x -= drop.speed * 0.24 * dt;
+      drop.y += drop.speed * dt;
+      if (drop.y > WORLD_HEIGHT) {
+        drop.y = -20;
+        drop.x = Math.random() * (WORLD_WIDTH + 180);
+      }
+      if (drop.x < -30) {
+        drop.x = WORLD_WIDTH + 40;
+      }
+    }
+  }
+
+  renderWorld(ctx, viewW, viewH, state, world) {
+    this.ensurePatterns(ctx);
+
+    const camX = state.camera.x - viewW / 2;
+    const camY = state.camera.y - viewH / 2;
+
+    // Небольшая тряска экрана
+    const shakeX = state.screenShake > 0 ? (Math.random() - 0.5) * state.screenShake * 10 : 0;
+    const shakeY = state.screenShake > 0 ? (Math.random() - 0.5) * state.screenShake * 10 : 0;
+
+    ctx.save();
+    ctx.fillStyle = '#090c11';
+    ctx.fillRect(0, 0, viewW, viewH);
+    ctx.translate(-camX + shakeX, -camY + shakeY);
+
+    // 1. Ночной лес и земля снаружи дома
+    this.renderExterior(ctx, state);
+
+    // 2. Полы комнат с процедурными текстурами
+    for (const room of ROOMS) {
+      const x = room.x1 * TILE_SIZE;
+      const y = room.y1 * TILE_SIZE;
+      const w = (room.x2 - room.x1 + 1) * TILE_SIZE;
+      const h = (room.y2 - room.y1 + 1) * TILE_SIZE;
+      ctx.fillStyle = this.patterns[room.floor] || '#3a2d24';
+      ctx.fillRect(x, y, w, h);
+
+      // Лёгкая тень по периметру стен (эффект глубины)
+      const rim = ctx.createLinearGradient(x, y, x, y + 18);
+      rim.addColorStop(0, 'rgba(0,0,0,0.45)');
+      rim.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = rim;
+      ctx.fillRect(x, y, w, 18);
+
+      // Едва заметные подписи комнат, вписанные в фактуру пола
+      ctx.save();
+      ctx.font = '600 11px Georgia, "Times New Roman", serif';
+      ctx.fillStyle = 'rgba(225, 210, 186, 0.14)';
+      ctx.textAlign = 'center';
+      ctx.fillText(room.name.toUpperCase(), x + w / 2, y + h - 10);
+      ctx.restore();
+    }
+
+    // Полы под открытыми дверными проёмами
+    for (const d of world.doors) {
+      const x = d.cols[0] * TILE_SIZE;
+      const y = d.rows[0] * TILE_SIZE;
+      const w = (d.cols[1] - d.cols[0] + 1) * TILE_SIZE;
+      const h = (d.rows[1] - d.rows[0] + 1) * TILE_SIZE;
+      ctx.fillStyle = '#332720';
+      ctx.fillRect(x, y, w, h);
+    }
+
+    // Жуткие влажные следы в ванной
+    this.renderBathFootprints(ctx);
+
+    // 3. Ковры и нижний декор
+    for (const f of world.furniture) {
+      if (!f.solid) {
+        this.renderFurnitureItem(ctx, f, state);
+      }
+    }
+
+    // 4. Стены и окна
+    this.renderWallsAndWindows(ctx, world.grid, state);
+
+    // 5. Двери (с замками / открытые)
+    this.renderDoors(ctx, world.doors, state);
+
+    // 6. Твёрдая мебель
+    for (const f of world.furniture) {
+      if (f.solid) {
+        this.renderFurnitureItem(ctx, f, state);
+      }
+    }
+
+    // 7. Интерактивные предметы (улики, ключи, батарейки, щиток, двери веранды)
+    this.renderInteractables(ctx, world.interactables, state);
+
+    // 8. Лампочки на потолке (слабые точки)
+    this.renderCeilingBulbs(ctx, state);
+
+    // 9. Мимик и его след
+    this.renderMimic(ctx, state);
+
+    // 10. Глеб
+    this.renderPlayer(ctx, state);
+
+    // 11. Дождь снаружи дома
+    this.renderRainOutside(ctx, state);
+
+    // 12. Контур крон сосен вокруг дома
+    this.renderTrees(ctx, state);
+
+    ctx.restore();
+  }
+
+  renderExterior(ctx, state) {
+    const flash = state.atmosphere.lightningFlash;
+    const g = ctx.createLinearGradient(0, 0, 0, WORLD_HEIGHT);
+    g.addColorStop(0, flash > 0.1 ? '#1a2433' : '#0c1218');
+    g.addColorStop(1, flash > 0.1 ? '#16202d' : '#0a0f14');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, WORLD_WIDTH, WORLD_HEIGHT);
+
+    // Дорожка у веранды и крыльцо (юг)
+    ctx.fillStyle = '#1f2328';
+    ctx.fillRect(24.5 * TILE_SIZE, 19.8 * TILE_SIZE, 3 * TILE_SIZE, 120);
+    // Контур крыльца
+    ctx.fillStyle = '#2b2824';
+    ctx.fillRect(24.3 * TILE_SIZE, 19.85 * TILE_SIZE, 3.4 * TILE_SIZE, 26);
+
+    // Лужицы, отражающие молнию
+    ctx.fillStyle = flash > 0.1 ? 'rgba(130, 175, 220, 0.25)' : 'rgba(50, 70, 90, 0.18)';
+    ctx.beginPath();
+    ctx.ellipse(26.2 * TILE_SIZE, 20.6 * TILE_SIZE, 48, 12, 0.1, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  renderBathFootprints(ctx) {
+    ctx.save();
+    ctx.fillStyle = 'rgba(18, 28, 32, 0.58)';
+    const steps = [
+      [14.0, 4.6], [14.4, 5.0], [14.9, 5.4], [15.3, 6.0], [15.6, 6.6], [15.8, 7.2],
+    ];
+    for (let i = 0; i < steps.length; i++) {
+      const [c, r] = steps[i];
+      ctx.beginPath();
+      ctx.ellipse(c * TILE_SIZE, r * TILE_SIZE, 6, 3.2, 0.7, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  renderWallsAndWindows(ctx, grid, state) {
+    const T = TILE_SIZE;
+    const flash = state.atmosphere.lightningFlash;
+
+    for (let r = 0; r < MAP_ROWS; r++) {
+      for (let c = 0; c < MAP_COLS; c++) {
+        const t = grid[r][c];
+        const x = c * T;
+        const y = r * T;
+        if (t === TILE.WALL) {
+          // Толстая стена дома с тонкой фаской обоев
+          ctx.fillStyle = '#181a1f';
+          ctx.fillRect(x, y, T, T);
+          ctx.fillStyle = '#252930';
+          ctx.fillRect(x + 3, y + 3, T - 6, T - 6);
+          ctx.fillStyle = '#111317';
+          ctx.fillRect(x + 7, y + 7, T - 14, T - 14);
+        } else if (t === TILE.WINDOW) {
+          // Рама окна + мокрое стекло
+          ctx.fillStyle = '#1b1d22';
+          ctx.fillRect(x, y, T, T);
+          const glassColor = flash > 0.1
+            ? `rgba(175, 210, 245, ${0.42 + flash * 0.45})`
+            : 'rgba(54, 78, 102, 0.65)';
+          ctx.fillStyle = glassColor;
+          ctx.fillRect(x + 4, y + 14, T - 8, T - 28);
+          ctx.strokeStyle = '#333b44';
+          ctx.lineWidth = 2;
+          ctx.strokeRect(x + 4, y + 14, T - 8, T - 28);
+          // Переплёт
+          ctx.beginPath();
+          ctx.moveTo(x + T / 2, y + 14);
+          ctx.lineTo(x + T / 2, y + T - 14);
+          ctx.stroke();
+
+          // Особая пометка на главной застеклённой двери веранды
+          if (r === 19 && (c === 25 || c === 26)) {
+            ctx.fillStyle = state.progress.unlockedVeranda
+              ? 'rgba(195, 218, 232, 0.4)'
+              : 'rgba(120, 145, 165, 0.35)';
+            ctx.fillRect(x + 2, y + 10, T - 4, T - 20);
+          }
+        }
+      }
+    }
+  }
+
+  renderDoors(ctx, doors, state) {
+    const T = TILE_SIZE;
+    for (const d of doors) {
+      const x = d.cols[0] * T;
+      const y = d.rows[0] * T;
+      const w = (d.cols[1] - d.cols[0] + 1) * T;
+      const h = (d.rows[1] - d.rows[0] + 1) * T;
+
+      if (d.isArch) {
+        // Арка между гостиной и кухней
+        ctx.fillStyle = 'rgba(20, 15, 12, 0.35)';
+        ctx.fillRect(x, y, w, 5);
+        ctx.fillRect(x, y + h - 5, w, 5);
+        continue;
+      }
+
+      if (d.isOpen) {
+        // Приоткрытое полотно вдоль косяка
+        ctx.fillStyle = '#5a3f2d';
+        if (d.orientation === 'h') {
+          ctx.fillRect(x + 2, y + 6, 8, h - 10);
+          ctx.fillStyle = '#2d221b';
+          ctx.fillRect(x, y + 4, 4, h - 8);
+          ctx.fillRect(x + w - 4, y + 4, 4, h - 8);
+        } else {
+          ctx.fillRect(x + 6, y + 2, w - 10, 8);
+        }
+      } else {
+        // Закрытое полотно двери
+        const wood = d.locked ? '#4d3026' : '#5e402e';
+        ctx.fillStyle = wood;
+        ctx.fillRect(x + 2, y + 14, w - 4, 20);
+        ctx.strokeStyle = '#261712';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(x + 2, y + 14, w - 4, 20);
+
+        // Замочная скважина / индикатор
+        if (d.locked) {
+          let glow = '#d98f49';
+          if (d.lockType === 'power_and_iron') {
+            glow = state.progress.powerOn ? '#c9d7e3' : '#b85147';
+          }
+          ctx.fillStyle = glow;
+          ctx.beginPath();
+          ctx.arc(x + w / 2, y + 24, 5, 0, Math.PI * 2);
+          ctx.fill();
+        } else {
+          ctx.fillStyle = '#c8aa74';
+          ctx.beginPath();
+          ctx.arc(x + w - 16, y + 24, 3.2, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+    }
+  }
+
+  renderFurnitureItem(ctx, f, state) {
+    ctx.save();
+    switch (f.kind) {
+      case 'rug':
+      case 'runner': {
+        ctx.fillStyle = f.color || '#54302d';
+        ctx.fillRect(f.x, f.y, f.w, f.h);
+        ctx.strokeStyle = 'rgba(214, 184, 134, 0.22)';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(f.x + 6, f.y + 6, f.w - 12, f.h - 12);
+        break;
+      }
+      case 'bed': {
+        // Рама
+        ctx.fillStyle = '#402c22';
+        ctx.fillRect(f.x, f.y, f.w, f.h);
+        // Матрас и одеяло
+        ctx.fillStyle = '#8b8d94';
+        ctx.fillRect(f.x + 6, f.y + 8, f.w - 12, f.h - 14);
+        // Подушки
+        ctx.fillStyle = '#c9c6be';
+        ctx.fillRect(f.x + 12, f.y + 12, 36, 26);
+        ctx.fillRect(f.x + f.w - 48, f.y + 12, 36, 26);
+        // Одеяло тёмно-синее (смятое)
+        ctx.fillStyle = '#334252';
+        ctx.fillRect(f.x + 6, f.y + 42, f.w - 12, f.h - 48);
+        ctx.fillStyle = 'rgba(255,255,255,0.06)';
+        ctx.fillRect(f.x + 12, f.y + 46, f.w - 28, 12);
+        break;
+      }
+      case 'nightstand': {
+        ctx.fillStyle = '#4a3325';
+        ctx.fillRect(f.x, f.y, f.w, f.h);
+        ctx.strokeStyle = '#291b13';
+        ctx.strokeRect(f.x, f.y, f.w, f.h);
+        // Маленький ночник
+        ctx.fillStyle = state.atmosphere.bedroomNightlight > 0.08 ? '#f5b864' : '#6f6256';
+        ctx.beginPath();
+        ctx.arc(f.x + f.w / 2, f.y + f.h / 2, 7, 0, Math.PI * 2);
+        ctx.fill();
+        break;
+      }
+      case 'wardrobe':
+      case 'cabinet': {
+        ctx.fillStyle = '#3a271d';
+        ctx.fillRect(f.x, f.y, f.w, f.h);
+        ctx.strokeStyle = '#21150f';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(f.x, f.y, f.w, f.h);
+        // Дверцы и ручки
+        ctx.strokeStyle = 'rgba(255,230,200,0.12)';
+        ctx.strokeRect(f.x + 4, f.y + 4, f.w - 8, f.h - 8);
+        ctx.fillStyle = '#b9996b';
+        if (f.h > f.w) {
+          ctx.fillRect(f.x + 6, f.y + f.h / 2 - 4, 3, 8);
+        } else {
+          ctx.fillRect(f.x + f.w / 2 - 4, f.y + f.h - 9, 8, 3);
+        }
+        break;
+      }
+      case 'dresser':
+      case 'console': {
+        ctx.fillStyle = '#4a3427';
+        ctx.fillRect(f.x, f.y, f.w, f.h);
+        ctx.strokeStyle = '#241812';
+        ctx.strokeRect(f.x, f.y, f.w, f.h);
+        break;
+      }
+      case 'bathtub': {
+        ctx.fillStyle = '#8b999c';
+        ctx.fillRect(f.x, f.y, f.w, f.h);
+        ctx.fillStyle = '#3c5056';
+        ctx.fillRect(f.x + 8, f.y + 8, f.w - 16, f.h - 16);
+        // Занавеска с краю
+        ctx.fillStyle = 'rgba(185, 198, 195, 0.45)';
+        ctx.fillRect(f.x + f.w - 22, f.y + 4, 18, f.h - 8);
+        break;
+      }
+      case 'sink': {
+        ctx.fillStyle = '#6c7a7e';
+        ctx.fillRect(f.x, f.y, f.w, f.h);
+        ctx.fillStyle = '#2d3a3e';
+        ctx.beginPath();
+        ctx.ellipse(f.x + f.w / 2, f.y + f.h / 2 + 2, 18, 11, 0, 0, Math.PI * 2);
+        ctx.fill();
+        break;
+      }
+      case 'shelf':
+      case 'boxes': {
+        ctx.fillStyle = f.kind === 'boxes' ? '#5c4631' : '#3d332a';
+        ctx.fillRect(f.x, f.y, f.w, f.h);
+        ctx.strokeStyle = '#221c16';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(f.x, f.y, f.w, f.h);
+        if (f.kind === 'boxes') {
+          ctx.beginPath();
+          ctx.moveTo(f.x, f.y);
+          ctx.lineTo(f.x + f.w, f.y + f.h);
+          ctx.stroke();
+        }
+        break;
+      }
+      case 'sofa': {
+        ctx.fillStyle = '#4f3530';
+        ctx.fillRect(f.x, f.y, f.w, f.h);
+        ctx.fillStyle = '#684740';
+        ctx.fillRect(f.x + 10, f.y + 6, f.w - 20, f.h - 18);
+        ctx.strokeStyle = '#2b1b18';
+        ctx.strokeRect(f.x, f.y, f.w, f.h);
+        break;
+      }
+      case 'armchair': {
+        ctx.fillStyle = '#5a3d35';
+        ctx.fillRect(f.x, f.y, f.w, f.h);
+        ctx.fillStyle = '#704d43';
+        ctx.fillRect(f.x + 8, f.y + 8, f.w - 16, f.h - 16);
+        break;
+      }
+      case 'table': {
+        ctx.fillStyle = '#523a29';
+        ctx.fillRect(f.x, f.y, f.w, f.h);
+        ctx.strokeStyle = '#261a12';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(f.x, f.y, f.w, f.h);
+        break;
+      }
+      case 'fireplace': {
+        ctx.fillStyle = '#3b3735';
+        ctx.fillRect(f.x, f.y, f.w, f.h);
+        ctx.fillStyle = '#181412';
+        ctx.fillRect(f.x + 14, f.y + 10, f.w - 28, f.h - 14);
+        // Тлеющие угли
+        ctx.fillStyle = `rgba(255, 118, 48, ${0.55 + Math.sin(state.time * 5.2) * 0.25})`;
+        ctx.beginPath();
+        ctx.arc(f.x + f.w / 2, f.y + f.h / 2 + 4, 11, 0, Math.PI * 2);
+        ctx.fill();
+        break;
+      }
+      case 'counter': {
+        ctx.fillStyle = '#4e483c';
+        ctx.fillRect(f.x, f.y, f.w, f.h);
+        ctx.strokeStyle = '#27231d';
+        ctx.strokeRect(f.x, f.y, f.w, f.h);
+        // Кружка чая
+        ctx.fillStyle = '#b4b8b5';
+        ctx.beginPath();
+        ctx.arc(f.x + 56, f.y + 18, 6, 0, Math.PI * 2);
+        ctx.fill();
+        break;
+      }
+      case 'stove': {
+        ctx.fillStyle = '#2f3236';
+        ctx.fillRect(f.x, f.y, f.w, f.h);
+        ctx.fillStyle = '#15171a';
+        for (const [ox, oy] of [[16, 14], [40, 14], [16, 30], [40, 30]]) {
+          ctx.beginPath();
+          ctx.arc(f.x + ox, f.y + oy, 6, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        break;
+      }
+      case 'plant': {
+        ctx.fillStyle = '#573a2c';
+        ctx.beginPath();
+        ctx.arc(f.x + f.w / 2, f.y + f.h / 2, 16, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#2d4736';
+        for (let a = 0; a < 5; a++) {
+          const ang = a * (Math.PI * 2 / 5) + 0.3;
+          ctx.beginPath();
+          ctx.ellipse(
+            f.x + f.w / 2 + Math.cos(ang) * 10,
+            f.y + f.h / 2 + Math.sin(ang) * 10,
+            9, 4.5, ang, 0, Math.PI * 2
+          );
+          ctx.fill();
+        }
+        break;
+      }
+    }
+    ctx.restore();
+  }
+
+  renderInteractables(ctx, items, state) {
+    const pulse = 0.55 + 0.45 * Math.sin(state.time * 4.2);
+
+    for (const item of items) {
+      if (state.progress.pickupsTaken.includes(item.id)) continue;
+
+      ctx.save();
+      const x = item.x;
+      const y = item.y;
+
+      // Еле заметный мягкий отблеск, чтобы игрок не упускал предметы
+      const halo = ctx.createRadialGradient(x, y, 2, x, y, 18);
+      halo.addColorStop(0, item.type === 'veranda_escape' ? 'rgba(190,105,95,0.28)' : `rgba(255,222,155,${0.26 * pulse})`);
+      halo.addColorStop(1, 'rgba(255,222,155,0)');
+      ctx.fillStyle = halo;
+      ctx.beginPath();
+      ctx.arc(x, y, 18, 0, Math.PI * 2);
+      ctx.fill();
+
+      if (item.type === 'clue') {
+        if (item.clueId === 'jacket_phone') {
+          // Тёплая оливковая куртка Лёни и светящийся телефон
+          ctx.fillStyle = '#626f48';
+          ctx.beginPath();
+          ctx.ellipse(x, y, 14, 10, 0.3, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = '#8fa9c2';
+          ctx.fillRect(x + 6, y - 5, 7, 11);
+        } else if (item.clueId === 'photo_vyborg') {
+          ctx.fillStyle = '#ebe1cc';
+          ctx.save();
+          ctx.translate(x, y);
+          ctx.rotate(-0.18);
+          ctx.fillRect(-8, -9, 16, 18);
+          ctx.fillStyle = '#4c6173';
+          ctx.fillRect(-6, -7, 12, 10);
+          ctx.restore();
+        } else if (item.clueId === 'headphones_song') {
+          ctx.strokeStyle = '#9db4c0';
+          ctx.lineWidth = 2.5;
+          ctx.beginPath();
+          ctx.arc(x, y, 8, Math.PI, 0);
+          ctx.stroke();
+          ctx.fillStyle = '#2a3036';
+          ctx.fillRect(x - 10, y - 2, 5, 7);
+          ctx.fillRect(x + 5, y - 2, 5, 7);
+        } else if (item.clueId === 'fox_keychain') {
+          ctx.fillStyle = '#d4823d';
+          ctx.beginPath();
+          ctx.moveTo(x, y - 7);
+          ctx.lineTo(x + 7, y + 6);
+          ctx.lineTo(x - 7, y + 6);
+          ctx.closePath();
+          ctx.fill();
+        } else {
+          // Записка
+          ctx.fillStyle = '#e0d0ad';
+          ctx.fillRect(x - 7, y - 9, 14, 18);
+          ctx.strokeStyle = '#73654e';
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.moveTo(x - 4, y - 4);
+          ctx.lineTo(x + 4, y - 4);
+          ctx.moveTo(x - 4, y);
+          ctx.lineTo(x + 4, y);
+          ctx.moveTo(x - 4, y + 4);
+          ctx.lineTo(x + 2, y + 4);
+          ctx.stroke();
+        }
+      } else if (item.type === 'key') {
+        ctx.strokeStyle = item.color;
+        ctx.lineWidth = 2.8;
+        ctx.beginPath();
+        ctx.arc(x - 4, y, 5, 0, Math.PI * 2);
+        ctx.moveTo(x + 1, y);
+        ctx.lineTo(x + 10, y);
+        ctx.moveTo(x + 7, y);
+        ctx.lineTo(x + 7, y + 4);
+        ctx.moveTo(x + 10, y);
+        ctx.lineTo(x + 10, y + 3);
+        ctx.stroke();
+      } else if (item.type === 'battery') {
+        ctx.fillStyle = '#33363b';
+        ctx.fillRect(x - 6, y - 8, 12, 16);
+        ctx.fillStyle = '#e2bd56';
+        ctx.fillRect(x - 6, y - 8, 12, 6);
+        ctx.fillStyle = '#c4c9cf';
+        ctx.fillRect(x - 3, y - 10, 6, 2);
+      } else if (item.type === 'breaker') {
+        ctx.fillStyle = '#474c52';
+        ctx.fillRect(x - 16, y - 12, 32, 24);
+        ctx.strokeStyle = '#1f2326';
+        ctx.strokeRect(x - 16, y - 12, 32, 24);
+        ctx.fillStyle = state.progress.powerOn ? '#6ad47b' : '#df574c';
+        ctx.beginPath();
+        ctx.arc(x, y, 4.5, 0, Math.PI * 2);
+        ctx.fill();
+      } else if (item.type === 'veranda_main') {
+        ctx.strokeStyle = state.progress.mimicExposed ? '#d45a50' : '#a9d0e6';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(x, y, 10 + pulse * 3, 0, Math.PI * 2);
+        ctx.stroke();
+      } else if (item.type === 'veranda_niche') {
+        // Дверца боковой ниши, где тихо ждёт настоящий Лёня
+        ctx.fillStyle = '#475240';
+        ctx.fillRect(x - 6, y - 22, 14, 44);
+        ctx.strokeStyle = state.progress.mimicExposed ? '#a5d483' : '#798c6f';
+        ctx.lineWidth = state.progress.mimicExposed ? 2.5 : 1.5;
+        ctx.strokeRect(x - 6, y - 22, 14, 44);
+      } else if (item.type === 'veranda_escape') {
+        ctx.fillStyle = '#5c403a';
+        ctx.fillRect(x - 4, y - 16, 12, 32);
+      }
+      ctx.restore();
+    }
+  }
+
+  renderCeilingBulbs(ctx, state) {
+    for (const b of CEILING_LIGHTS) {
+      ctx.fillStyle = state.progress.powerOn ? '#ffdf9e' : '#3a3a3d';
+      ctx.beginPath();
+      ctx.arc(b.x, b.y, 4, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  renderMimic(ctx, state) {
+    const m = state.mimic;
+    if (!m.active && !m.verandaSilhouette) return;
+
+    // Размытый тёмный шлейф
+    for (const tr of m.trail) {
+      ctx.fillStyle = `rgba(10, 12, 14, ${tr.alpha * 0.65})`;
+      ctx.beginPath();
+      ctx.arc(tr.x, tr.y, 13, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    ctx.save();
+    ctx.translate(m.x, m.y);
+    ctx.rotate(m.angle);
+
+    // Слегка неестественное покачивание и вытянутые плечи
+    const sway = Math.sin(m.swayPhase) * 2.2;
+    const isStunned = m.state === 'stunned';
+    ctx.globalAlpha = isStunned ? 0.55 + Math.sin(state.time * 28) * 0.3 : 0.96;
+
+    // Плечи (копия оливковой куртки Лёни, но слишком тёмная)
+    ctx.fillStyle = '#252b22';
+    ctx.beginPath();
+    ctx.ellipse(0, sway, 12, 19, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Голова
+    ctx.fillStyle = '#141317';
+    ctx.beginPath();
+    ctx.arc(3, sway * 0.6, 10.5, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Бледные узкие точки глаз (появляются вблизи или за стеклом веранды)
+    const dist = Math.hypot(state.player.x - m.x, state.player.y - m.y);
+    if (dist < 280 || m.verandaSilhouette) {
+      ctx.fillStyle = m.verandaSilhouette ? '#e8eef5' : 'rgba(235, 224, 210, 0.85)';
+      ctx.beginPath();
+      ctx.arc(9, -3.5 + sway * 0.6, 1.5, 0, Math.PI * 2);
+      ctx.arc(9, 3.5 + sway * 0.6, 1.5, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    ctx.restore();
+  }
+
+  renderPlayer(ctx, state) {
+    const p = state.player;
+    if (p.hidingInId) {
+      // В укрытии едва заметный контур
+      ctx.save();
+      ctx.globalAlpha = 0.25;
+      ctx.fillStyle = '#8fa0ad';
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, 8, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+      return;
+    }
+
+    const bob = p.isMoving ? Math.sin(p.bobPhase) * 1.4 : 0;
+
+    ctx.save();
+    ctx.translate(p.x, p.y);
+    ctx.rotate(p.angle);
+
+    // Мягкая тень под ногами
+    ctx.fillStyle = 'rgba(0,0,0,0.42)';
+    ctx.beginPath();
+    ctx.ellipse(-1, 2, 14, 15, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Плечи (тёплый серый свитер Глеба)
+    ctx.fillStyle = '#737d87';
+    ctx.beginPath();
+    ctx.ellipse(0, bob, 10.5, 14.5, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Рука с фонариком
+    ctx.fillStyle = '#87919c';
+    ctx.fillRect(4, 5, 11, 5);
+    ctx.fillStyle = '#2c2f33';
+    ctx.fillRect(13, 5.5, 6, 4);
+    if (p.flashlightOn && p.battery > 0) {
+      ctx.fillStyle = '#ffe5ad';
+      ctx.beginPath();
+      ctx.arc(19.5, 7.5, 2.6, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Голова и волосы
+    ctx.fillStyle = '#d4b49c';
+    ctx.beginPath();
+    ctx.arc(1.5, bob * 0.5, 8.8, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#332822';
+    ctx.beginPath();
+    ctx.arc(-1, bob * 0.5, 8.6, Math.PI * 0.55, Math.PI * 1.45);
+    ctx.fill();
+
+    ctx.restore();
+  }
+
+  renderRainOutside(ctx, state) {
+    const flash = state.atmosphere.lightningFlash;
+    ctx.save();
+    ctx.lineWidth = 1.25;
+    for (const d of this.rainDrops) {
+      const c = Math.floor(d.x / TILE_SIZE);
+      const r = Math.floor(d.y / TILE_SIZE);
+      // Рисуем дождь только за пределами коробки дома
+      if (c >= 3 && c <= 28 && r >= 3 && r <= 18) continue;
+      ctx.strokeStyle = `rgba(182, 208, 232, ${Math.min(0.65, d.alpha + flash * 0.25)})`;
+      ctx.beginPath();
+      ctx.moveTo(d.x, d.y);
+      ctx.lineTo(d.x - d.len * 0.24, d.y + d.len);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  renderTrees(ctx, state) {
+    const flash = state.atmosphere.lightningFlash;
+    ctx.save();
+    for (const tr of this.trees) {
+      const sway = Math.sin(state.time * 1.5 + tr.x * 0.02) * 3.5;
+      ctx.fillStyle = flash > 0.1 ? '#111a20' : '#090e11';
+      ctx.beginPath();
+      ctx.arc(tr.x + sway, tr.y, tr.r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = flash > 0.1 ? '#18262e' : '#0f161a';
+      ctx.beginPath();
+      ctx.arc(tr.x + sway - 4, tr.y - 4, tr.r * 0.72, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  renderWorldPrompts(ctx, viewW, viewH, state) {
+    const near = state.nearestInteractable;
+    const camX = state.camera.x - viewW / 2;
+    const camY = state.camera.y - viewH / 2;
+
+    ctx.save();
+
+    // Подсказка [E] над ближайшим интерактивным объектом
+    if (near && state.phase === 'playing') {
+      const sx = near.x - camX;
+      const sy = near.y - camY - 26;
+      const keyTxt = '[E]';
+      const label = near.label;
+      ctx.font = '600 13px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
+      const textW = ctx.measureText(`${keyTxt} ${label}`).width;
+      const padX = 12;
+      const boxW = textW + padX * 2;
+      const boxH = 28;
+      const bx = Math.max(12, Math.min(viewW - boxW - 12, sx - boxW / 2));
+      const by = Math.max(12, Math.min(viewH - boxH - 12, sy - boxH));
+
+      ctx.fillStyle = 'rgba(12, 14, 18, 0.88)';
+      ctx.strokeStyle = 'rgba(226, 200, 152, 0.45)';
+      ctx.lineWidth = 1;
+      this.roundRect(ctx, bx, by, boxW, boxH, 6);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.textBaseline = 'middle';
+      ctx.textAlign = 'left';
+      ctx.fillStyle = '#f0cb83';
+      ctx.fillText(keyTxt, bx + padX, by + boxH / 2);
+      const kw = ctx.measureText(keyTxt + ' ').width;
+      ctx.fillStyle = '#eee6d8';
+      ctx.fillText(label, bx + padX + kw, by + boxH / 2);
+    }
+
+    // Приглушённая волна стука на двери
+    if (state.atmosphere.knockTimer > 0 && state.phase === 'playing') {
+      const alpha = Math.min(1, state.atmosphere.knockTimer / 1.5);
+      const kx = state.atmosphere.knockX - camX;
+      const ky = state.atmosphere.knockY - camY;
+      const r = 14 + (3.0 - state.atmosphere.knockTimer) * 26;
+      ctx.strokeStyle = `rgba(220, 205, 185, ${alpha * 0.42})`;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(kx, ky, r, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+
+    ctx.restore();
+  }
+
+  roundRect(ctx, x, y, w, h, r) {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.lineTo(x + w - r, y);
+    ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+    ctx.lineTo(x + w, y + h - r);
+    ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+    ctx.lineTo(x + r, y + h);
+    ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+    ctx.lineTo(x, y + r);
+    ctx.quadraticCurveTo(x, y, x + r, y);
+    ctx.closePath();
+  }
+}
+
+
+/* ===== src/ui.js ===== */
+// Управление DOM-интерфейсом: стартовый экран, HUD, телефон с перепиской и уликами, записки, проверка у двери и концовки
+
+
+class UIController {
+  constructor(handlers) {
+    this.handlers = handlers;
+    this.els = {
+      startScreen: document.getElementById('start-screen'),
+      startBtn: document.getElementById('btn-start'),
+      hud: document.getElementById('hud'),
+      batteryBar: document.getElementById('hud-battery-bar'),
+      batteryPct: document.getElementById('hud-battery-pct'),
+      staminaBar: document.getElementById('hud-stamina-bar'),
+      composureDots: document.getElementById('hud-composure'),
+      objectiveText: document.getElementById('hud-objective'),
+      clueCount: document.getElementById('hud-clues'),
+      roomBadge: document.getElementById('hud-room'),
+      keysRow: document.getElementById('hud-keys'),
+      whisperBox: document.getElementById('whisper-overlay'),
+      toast: document.getElementById('toast'),
+      toastTitle: document.getElementById('toast-title'),
+      toastSub: document.getElementById('toast-sub'),
+      muteBtn: document.getElementById('btn-mute'),
+      phoneBtn: document.getElementById('btn-phone'),
+      phoneModal: document.getElementById('phone-modal'),
+      phoneClose: document.getElementById('btn-phone-close'),
+      phoneBody: document.getElementById('phone-body'),
+      phoneTabs: Array.from(document.querySelectorAll('[data-phone-tab]')),
+      noteModal: document.getElementById('note-modal'),
+      noteTitle: document.getElementById('note-title'),
+      noteLocation: document.getElementById('note-location'),
+      noteContent: document.getElementById('note-content'),
+      noteFact: document.getElementById('note-fact'),
+      noteClose: document.getElementById('btn-note-close'),
+      dialogueModal: document.getElementById('dialogue-modal'),
+      dialogueLog: document.getElementById('dialogue-log'),
+      dialogueQuestions: document.getElementById('dialogue-questions'),
+      dialogueActions: document.getElementById('dialogue-actions'),
+      dialogueClose: document.getElementById('btn-dialogue-close'),
+      endingScreen: document.getElementById('ending-screen'),
+      endingBadge: document.getElementById('ending-badge'),
+      endingTitle: document.getElementById('ending-title'),
+      endingSub: document.getElementById('ending-subtitle'),
+      endingText: document.getElementById('ending-text'),
+      endingStats: document.getElementById('ending-stats'),
+      restartBtn: document.getElementById('btn-restart'),
+    };
+
+    this.bindEvents();
+  }
+
+  bindEvents() {
+    this.els.startBtn?.addEventListener('click', () => this.handlers.onStart?.());
+    this.els.restartBtn?.addEventListener('click', () => this.handlers.onRestart?.());
+    this.els.muteBtn?.addEventListener('click', () => this.handlers.onToggleMute?.());
+    this.els.phoneBtn?.addEventListener('click', () => this.handlers.onTogglePhone?.());
+    this.els.phoneClose?.addEventListener('click', () => this.handlers.onCloseModal?.());
+    this.els.noteClose?.addEventListener('click', () => this.handlers.onCloseModal?.());
+    this.els.dialogueClose?.addEventListener('click', () => this.handlers.onCloseModal?.());
+
+    for (const btn of this.els.phoneTabs) {
+      btn.addEventListener('click', () => {
+        const tab = btn.dataset.phoneTab;
+        this.handlers.onPhoneTab?.(tab);
+      });
+    }
+  }
+
+  setMuteLabel(muted) {
+    if (!this.els.muteBtn) return;
+    this.els.muteBtn.textContent = muted ? '🔇 Звук выкл' : '🔊 Звук вкл';
+    this.els.muteBtn.setAttribute('aria-pressed', muted ? 'true' : 'false');
+  }
+
+  syncPhase(state) {
+    const p = state.phase;
+    this.els.startScreen.classList.toggle('hidden', p !== GAME_PHASE.START);
+    this.els.hud.classList.toggle('hidden', p === GAME_PHASE.START || p === GAME_PHASE.ENDING);
+    this.els.phoneBtn?.classList.toggle('hidden', p === GAME_PHASE.START || p === GAME_PHASE.ENDING);
+    this.els.phoneModal.classList.toggle('hidden', p !== GAME_PHASE.PHONE);
+    this.els.noteModal.classList.toggle('hidden', p !== GAME_PHASE.NOTE);
+    this.els.dialogueModal.classList.toggle('hidden', p !== GAME_PHASE.DIALOGUE);
+    this.els.endingScreen.classList.toggle('hidden', p !== GAME_PHASE.ENDING);
+  }
+
+  updateHUD(state) {
+    if (state.phase === GAME_PHASE.START || state.phase === GAME_PHASE.ENDING) return;
+
+    const bat = Math.round(state.player.battery);
+    this.els.batteryBar.style.width = `${bat}%`;
+    this.els.batteryBar.classList.toggle('low', bat <= 20);
+    this.els.batteryPct.textContent = state.player.flashlightOn && bat > 0 ? `${bat}%` : `${bat}% (выкл)`;
+
+    const stam = Math.round(state.player.stamina);
+    this.els.staminaBar.style.width = `${stam}%`;
+    this.els.staminaBar.classList.toggle('exhausted', state.player.exhausted);
+
+    this.els.objectiveText.textContent = getObjectiveText(state);
+    this.els.clueCount.textContent = `${state.progress.cluesFound.length} / ${CLUE_LIST.length}`;
+    this.els.roomBadge.textContent = state.player.hidingInId
+      ? `${state.roomDisplayName} • в укрытии`
+      : state.roomDisplayName;
+
+    // Индикатор выдержки (2 точки)
+    this.els.composureDots.innerHTML = '';
+    for (let i = 0; i < state.maxComposure; i++) {
+      const dot = document.createElement('span');
+      dot.className = 'composure-dot' + (i < state.composure ? ' active' : '');
+      this.els.composureDots.appendChild(dot);
+    }
+
+    // Ключи / электричество
+    const badges = [];
+    if (state.progress.keys.copper) badges.push('<span class="hud-chip chip-copper">Медный ключ</span>');
+    if (state.progress.keys.iron) badges.push('<span class="hud-chip chip-iron">Железный ключ</span>');
+    if (state.progress.powerOn) badges.push('<span class="hud-chip chip-power">Свет включён</span>');
+    this.els.keysRow.innerHTML = badges.join('');
+
+    // Тревожный шёпот или стук на краю экрана
+    const atm = state.atmosphere;
+    if (atm.whisperTimer > 0 && atm.whisperText) {
+      this.els.whisperBox.classList.remove('hidden');
+      this.els.whisperBox.textContent = atm.whisperText;
+      this.els.whisperBox.classList.toggle('side-left', atm.whisperSide < 0);
+      this.els.whisperBox.classList.toggle('side-right', atm.whisperSide >= 0);
+      this.els.whisperBox.style.opacity = String(Math.min(1, atm.whisperTimer * 0.9));
+    } else if (atm.knockTimer > 0 && atm.knockText) {
+      this.els.whisperBox.classList.remove('hidden');
+      this.els.whisperBox.textContent = atm.knockText;
+      this.els.whisperBox.classList.remove('side-left', 'side-right');
+      this.els.whisperBox.style.opacity = String(Math.min(1, atm.knockTimer * 0.9));
+    } else {
+      this.els.whisperBox.classList.add('hidden');
+    }
+
+    // Нижнее уведомление (тост)
+    if (state.toast.timer > 0 && state.toast.text) {
+      this.els.toast.classList.remove('hidden');
+      this.els.toast.dataset.tone = state.toast.tone || 'neutral';
+      this.els.toastTitle.textContent = state.toast.text;
+      this.els.toastSub.textContent = state.toast.subtext || '';
+      this.els.toast.style.opacity = String(Math.min(1, state.toast.timer * 1.4));
+    } else {
+      this.els.toast.classList.add('hidden');
+    }
+  }
+
+  renderPhone(state) {
+    const tab = state.activePhoneTab;
+    for (const btn of this.els.phoneTabs) {
+      btn.classList.toggle('active', btn.dataset.phoneTab === tab);
+    }
+
+    const body = this.els.phoneBody;
+    body.innerHTML = '';
+
+    if (tab === 'chat') {
+      const wrap = document.createElement('div');
+      wrap.className = 'chat-list';
+      for (const msg of PHONE_MESSAGES) {
+        const bubble = document.createElement('div');
+        bubble.className = `chat-bubble from-${msg.from}` + (msg.corrupted ? ' corrupted' : '');
+        bubble.innerHTML = `
+          <div class="chat-meta">${msg.from === 'lyonya' ? 'Лёня' : msg.from === 'gleb' ? 'Вы' : 'Система'} • ${msg.time}</div>
+          <div class="chat-text">${msg.text}</div>
+        `;
+        wrap.appendChild(bubble);
+      }
+      body.appendChild(wrap);
+    } else if (tab === 'clues') {
+      const list = document.createElement('div');
+      list.className = 'clue-list';
+      for (const clue of CLUE_LIST) {
+        const found = state.progress.cluesFound.includes(clue.id);
+        const card = document.createElement('div');
+        card.className = 'clue-card' + (found ? ' found' : ' missing');
+        if (found) {
+          card.innerHTML = `
+            <div class="clue-head"><strong>${clue.title}</strong><span>${clue.location}</span></div>
+            <p class="clue-fact">${clue.keyFact}</p>
+          `;
+        } else {
+          card.innerHTML = `
+            <div class="clue-head"><strong>Не найдено</strong><span>${clue.location}</span></div>
+            <p class="clue-muted">Осмотрите комнату внимательнее.</p>
+          `;
+        }
+        list.appendChild(card);
+      }
+      body.appendChild(list);
+    } else {
+      const tasks = getTaskChecklist(state);
+      const wrap = document.createElement('div');
+      wrap.className = 'task-list';
+      for (const t of tasks) {
+        const row = document.createElement('div');
+        row.className = 'task-item' + (t.done ? ' done' : '');
+        row.innerHTML = `<span class="task-mark">${t.done ? '✓' : '○'}</span><span>${t.label}</span>`;
+        wrap.appendChild(row);
+      }
+      body.appendChild(wrap);
+    }
+  }
+
+  renderNote(noteClue) {
+    if (!noteClue) return;
+    this.els.noteTitle.textContent = noteClue.title;
+    this.els.noteLocation.textContent = noteClue.location;
+    this.els.noteContent.innerHTML = noteClue.body.map((p) => `<p>${p}</p>`).join('');
+    this.els.noteFact.textContent = noteClue.keyFact;
+  }
+
+  renderVerificationDialogue(state) {
+    const asked = state.progress.dialogueAskedIds;
+    const log = this.els.dialogueLog;
+    log.innerHTML = '';
+
+    // Вступление силуэта за стеклом
+    const intro = document.createElement('div');
+    intro.className = 'dlg-msg from-mimic';
+    intro.innerHTML = `<strong>Голос за стеклом:</strong> «Глеб… наконец-то свет загорелся. Я на крыльце, весь промок. Открой дверь, пожалуйста. Здесь кто-то ходит между деревьями…»`;
+    log.appendChild(intro);
+
+    for (const qId of asked) {
+      const q = VERIFICATION_QUESTIONS.find((x) => x.id === qId);
+      if (!q) continue;
+      const hasClue = state.progress.cluesFound.includes(q.clueId);
+
+      const askEl = document.createElement('div');
+      askEl.className = 'dlg-msg from-player';
+      askEl.innerHTML = `<strong>Вы:</strong> «${q.label}»`;
+      log.appendChild(askEl);
+
+      const ansEl = document.createElement('div');
+      ansEl.className = 'dlg-msg from-mimic';
+      ansEl.innerHTML = `<strong>Голос за стеклом:</strong> ${q.answer}`;
+      log.appendChild(ansEl);
+
+      const noteEl = document.createElement('div');
+      noteEl.className = 'dlg-msg from-thought';
+      noteEl.textContent = hasClue ? `⚠ ${q.mismatchNote} (${q.clueHint})` : `…что-то в этом ответе звучит неловко и чужо.`;
+      log.appendChild(noteEl);
+    }
+
+    // Кнопки вопросов
+    const qWrap = this.els.dialogueQuestions;
+    qWrap.innerHTML = '';
+    for (const q of VERIFICATION_QUESTIONS) {
+      const already = asked.includes(q.id);
+      const hasClue = state.progress.cluesFound.includes(q.clueId);
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'dlg-q-btn' + (already ? ' asked' : '') + (hasClue ? ' clue-linked' : '');
+      btn.disabled = already;
+      btn.textContent = hasClue ? `★ ${q.label}` : q.label;
+      btn.addEventListener('click', () => this.handlers.onAskQuestion?.(q.id));
+      qWrap.appendChild(btn);
+    }
+
+    // Финальные решения
+    const aWrap = this.els.dialogueActions;
+    aWrap.innerHTML = '';
+
+    const openBtn = document.createElement('button');
+    openBtn.type = 'button';
+    openBtn.className = 'btn btn-danger';
+    openBtn.textContent = 'Открыть дверь на крыльцо (впустить)';
+    openBtn.addEventListener('click', () => this.handlers.onChooseEnding?.('bad_door'));
+    aWrap.appendChild(openBtn);
+
+    if (asked.length >= 2) {
+      const rescueBtn = document.createElement('button');
+      rescueBtn.type = 'button';
+      rescueBtn.className = 'btn btn-primary';
+      rescueBtn.textContent = 'Не открывать! Постучать в боковую нишу («Синий термос»)';
+      rescueBtn.addEventListener('click', () => this.handlers.onExposeAndRescue?.());
+      aWrap.appendChild(rescueBtn);
+    }
+
+    const fleeBtn = document.createElement('button');
+    fleeBtn.type = 'button';
+    fleeBtn.className = 'btn btn-ghost';
+    fleeBtn.textContent = 'Вырваться через боковую калитку одному';
+    fleeBtn.addEventListener('click', () => this.handlers.onChooseEnding?.('alone'));
+    aWrap.appendChild(fleeBtn);
+  }
+
+  renderEnding(state) {
+    const ending = ENDINGS[state.endingId] || ENDINGS.bad_door;
+    this.els.endingScreen.dataset.tone = ending.tone;
+    this.els.endingBadge.textContent = ending.badge;
+    this.els.endingTitle.textContent = ending.title;
+    this.els.endingSub.textContent = ending.subtitle;
+    this.els.endingText.innerHTML = ending.paragraphs.map((p) => `<p>${p}</p>`).join('');
+
+    const mins = Math.floor(state.elapsedRunTime / 60);
+    const secs = Math.floor(state.elapsedRunTime % 60).toString().padStart(2, '0');
+    this.els.endingStats.textContent = `Улики найдены: ${state.progress.cluesFound.length} из ${CLUE_LIST.length}  •  Время: ${mins}:${secs}`;
+  }
+}
+
+
+/* ===== src/game.js ===== */
+// Главный игровой цикл: ввод, физика, взаимодействия, гроза, ИИ, звук и рендеринг
+
+
+
+
+
+
+
+
+class HorrorGame {
+  constructor(canvas) {
+    this.canvas = canvas;
+    this.ctx = canvas.getContext('2d');
+    this.lighting = new LightingSystem();
+    this.renderer = new WorldRenderer();
+    this.audio = new SoundEngine();
+    this.rafId = null;
+    this.lastTime = 0;
+
+    this.ui = new UIController({
+      onStart: () => this.startGame(),
+      onRestart: () => this.restartGame(),
+      onToggleMute: () => this.toggleMute(),
+      onTogglePhone: () => this.togglePhone(),
+      onCloseModal: () => this.closeModal(),
+      onPhoneTab: (tab) => {
+        this.state.activePhoneTab = tab;
+        this.ui.renderPhone(this.state);
+      },
+      onAskQuestion: (qId) => this.askVerificationQuestion(qId),
+      onExposeAndRescue: () => this.exposeMimicAndPromptNiche(),
+      onChooseEnding: (id) => this.triggerEnding(id),
+    });
+
+    this.resetWorld();
+    this.bindInputs();
+    this.resize();
+    window.addEventListener('resize', () => this.resize());
+
+    this.ui.syncPhase(this.state);
+    this.ui.setMuteLabel(this.state.muted);
+    this.loop = this.loop.bind(this);
+    this.lastTime = performance.now();
+    this.rafId = requestAnimationFrame(this.loop);
+  }
+
+  resetWorld() {
+    this.state = createInitialState();
+    this.world = {
+      doors: createDoors(),
+      furniture: createFurniture(),
+      interactables: createInteractables(),
+      grid: [],
+      solidRects: [],
+      occluders: [],
+      rebuildGeometry: () => {
+        this.world.solidRects = getSolidRects(
+          this.world.grid,
+          this.world.doors,
+          this.world.furniture
+        );
+        this.world.occluders = buildLightOccluderSegments(
+          this.world.grid,
+          this.world.doors,
+          this.world.furniture
+        );
+      },
+    };
+    this.world.grid = buildTileGrid(this.world.doors);
+    this.world.rebuildGeometry();
+    this.audio.setPowerHum(false);
+  }
+
+  resize() {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const w = window.innerWidth;
+    const h = window.innerHeight;
+    this.viewW = w;
+    this.viewH = h;
+    this.canvas.width = Math.max(1, Math.floor(w * dpr));
+    this.canvas.height = Math.max(1, Math.floor(h * dpr));
+    this.canvas.style.width = `${w}px`;
+    this.canvas.style.height = `${h}px`;
+    this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    this.lighting.resize(w, h);
+  }
+
+  startGame() {
+    this.audio.init();
+    this.audio.setMuted(this.state.muted);
+    this.state.phase = GAME_PHASE.PLAYING;
+    this.state.input.keys.clear();
+    this.showToast(
+      'Свет погас.',
+      'Осмотрите куртку Лёни и телефон у кровати [E]. Телефон: [Tab]',
+      'neutral',
+      6
+    );
+    this.ui.syncPhase(this.state);
+    this.ui.updateHUD(this.state);
+  }
+
+  restartGame() {
+    const wasMuted = this.state.muted;
+    this.resetWorld();
+    this.state.muted = wasMuted;
+    this.audio.init();
+    this.audio.setMuted(wasMuted);
+    this.state.phase = GAME_PHASE.PLAYING;
+    this.ui.syncPhase(this.state);
+    this.ui.updateHUD(this.state);
+    this.showToast(
+      'Снова гроза.',
+      'Найдите ключи, включите щиток и проверьте голос у двери.',
+      'neutral',
+      5
+    );
+  }
+
+  toggleMute() {
+    this.audio.init();
+    this.state.muted = !this.state.muted;
+    this.audio.setMuted(this.state.muted);
+    this.ui.setMuteLabel(this.state.muted);
+  }
+
+  togglePhone() {
+    if (this.state.phase === GAME_PHASE.PLAYING) {
+      this.state.phase = GAME_PHASE.PHONE;
+      this.state.input.keys.clear();
+      this.ui.syncPhase(this.state);
+      this.ui.renderPhone(this.state);
+    } else if (this.state.phase === GAME_PHASE.PHONE) {
+      this.closeModal();
+    }
+  }
+
+  closeModal() {
+    if (
+      this.state.phase === GAME_PHASE.PHONE ||
+      this.state.phase === GAME_PHASE.NOTE ||
+      this.state.phase === GAME_PHASE.DIALOGUE
+    ) {
+      this.state.phase = GAME_PHASE.PLAYING;
+      this.state.input.keys.clear();
+      this.ui.syncPhase(this.state);
+    }
+  }
+
+  showToast(text, subtext = '', tone = 'neutral', duration = 4.2) {
+    this.state.toast = {
+      text,
+      subtext,
+      tone,
+      timer: duration,
+      maxTimer: duration,
+    };
+  }
+
+  bindInputs() {
+    window.addEventListener('keydown', (e) => {
+      const code = e.code;
+
+      if (this.state.phase === GAME_PHASE.START || this.state.phase === GAME_PHASE.ENDING) {
+        if (code === 'Enter' || code === 'Space') {
+          e.preventDefault();
+          if (this.state.phase === GAME_PHASE.START) this.startGame();
+        }
+        return;
+      }
+
+      if (code === 'Escape') {
+        if (this.state.phase !== GAME_PHASE.PLAYING) {
+          this.closeModal();
+        }
+        return;
+      }
+
+      if (code === 'Tab' || code === 'KeyI') {
+        e.preventDefault();
+        if (this.state.phase === GAME_PHASE.PLAYING || this.state.phase === GAME_PHASE.PHONE) {
+          this.togglePhone();
+        }
+        return;
+      }
+
+      if (code === 'KeyM') {
+        this.toggleMute();
+        return;
+      }
+
+      if (this.state.phase !== GAME_PHASE.PLAYING) {
+        if (code === 'KeyE' && this.state.phase === GAME_PHASE.NOTE) {
+          this.closeModal();
+        }
+        return;
+      }
+
+      this.state.input.keys.add(code);
+
+      if (code === 'KeyF') {
+        this.toggleFlashlight();
+      } else if (code === 'KeyE') {
+        this.handleInteract();
+      }
+    });
+
+    window.addEventListener('keyup', (e) => {
+      this.state.input.keys.delete(e.code);
+    });
+
+    window.addEventListener('blur', () => {
+      this.state.input.keys.clear();
+    });
+
+    this.canvas.addEventListener('mousemove', (e) => {
+      const rect = this.canvas.getBoundingClientRect();
+      this.state.input.mouseScreenX = e.clientX - rect.left;
+      this.state.input.mouseScreenY = e.clientY - rect.top;
+      this.state.input.hasMouseMoved = true;
+    });
+
+    this.canvas.addEventListener('mousedown', (e) => {
+      if (e.button !== 0) return;
+      if (this.state.phase !== GAME_PHASE.PLAYING) return;
+      this.audio.init();
+      this.toggleFlashlight();
+    });
+  }
+
+  toggleFlashlight() {
+    if (this.state.player.hidingInId) return;
+    if (this.state.player.battery <= 0 && !this.state.player.flashlightOn) {
+      this.showToast('Фонарик разряжен', 'Найдите батарейку в доме.', 'warn', 2.8);
+      return;
+    }
+    this.state.player.flashlightOn = !this.state.player.flashlightOn;
+    this.audio.playFlashlightClick(this.state.player.flashlightOn);
+  }
+
+  // Найти ближайший доступный объект для [E]
+  findNearestInteractable() {
+    const p = this.state.player;
+    if (p.hidingInId) {
+      const spot = HIDING_SPOTS.find((s) => s.id === p.hidingInId);
+      if (spot) {
+        return { kind: 'exit_hide', x: spot.x, y: spot.y, label: spot.exitLabel, ref: spot };
+      }
+    }
+
+    let best = null;
+    let bestDist = Infinity;
+
+    const consider = (cand, x, y, maxR) => {
+      const d = Math.hypot(p.x - x, p.y - y);
+      if (d <= maxR && d < bestDist) {
+        bestDist = d;
+        best = cand;
+      }
+    };
+
+    // Предметы / улики / ключи / батарейки / щиток / веранда
+    for (const item of this.world.interactables) {
+      if (this.state.progress.pickupsTaken.includes(item.id)) continue;
+      consider({ kind: 'item', x: item.x, y: item.y, label: item.label, ref: item }, item.x, item.y, item.radius);
+    }
+
+    // Двери
+    for (const d of this.world.doors) {
+      if (d.isArch) continue;
+      const cx = ((d.cols[0] + d.cols[1] + 1) / 2) * TILE_SIZE;
+      const cy = ((d.rows[0] + d.rows[1] + 1) / 2) * TILE_SIZE;
+      let lbl = d.isOpen ? `Закрыть: ${d.name}` : `Открыть: ${d.name}`;
+      if (d.locked) {
+        if (d.lockType === 'copper') lbl = `${d.name} (нужен медный ключ)`;
+        if (d.lockType === 'power_and_iron') lbl = `${d.name} (щиток + железный ключ)`;
+      }
+      consider({ kind: 'door', x: cx, y: cy, label: lbl, ref: d }, cx, cy, 72);
+    }
+
+    // Укрытия
+    for (const spot of HIDING_SPOTS) {
+      consider({ kind: 'hide', x: spot.x, y: spot.y, label: spot.label, ref: spot }, spot.x, spot.y, spot.radius);
+    }
+
+    return best;
+  }
+
+  handleInteract() {
+    const near = this.state.nearestInteractable;
+    if (!near) return;
+
+    const p = this.state.player;
+    const prog = this.state.progress;
+
+    if (near.kind === 'exit_hide') {
+      p.hidingInId = null;
+      p.x = p.preHideX;
+      p.y = p.preHideY;
+      this.audio.playDoorCreak(0.45);
+      return;
+    }
+
+    if (near.kind === 'hide') {
+      const spot = near.ref;
+      p.preHideX = p.x;
+      p.preHideY = p.y;
+      p.hidingInId = spot.id;
+      p.x = spot.spotX;
+      p.y = spot.spotY;
+      p.flashlightOn = false;
+      this.audio.playDoorCreak(0.45);
+
+      // Если мимик видел вход в укрытие прямо рядом — он запомнил
+      const m = this.state.mimic;
+      if (m.active && m.state === 'chase' && Math.hypot(m.x - p.preHideX, m.y - p.preHideY) < 120) {
+        m.sawHideSpotId = spot.id;
+      } else {
+        m.sawHideSpotId = null;
+      }
+      this.showToast('Вы спрятались', 'Выключенный фонарик и тишина спасут вас. [E] — выйти', 'neutral', 3.4);
+      return;
+    }
+
+    if (near.kind === 'door') {
+      const d = near.ref;
+      if (d.locked) {
+        if (d.lockType === 'copper') {
+          if (prog.keys.copper) {
+            d.locked = false;
+            d.isOpen = true;
+            prog.unlockedPantry = true;
+            this.world.rebuildGeometry();
+            this.audio.playUnlock();
+            this.showToast('Кладовка открыта', 'Внутри электрощиток.', 'key', 4);
+          } else {
+            this.audio.playDoorKnock();
+            this.showToast('Заперто', 'Нужен медный ключ — поищите на кухне.', 'warn', 3.4);
+          }
+          return;
+        }
+        if (d.lockType === 'power_and_iron') {
+          if (!prog.powerOn && !prog.keys.iron) {
+            this.showToast('Заперто на электромагнит', 'Включите щиток в кладовке и найдите железный ключ в ванной.', 'warn', 4.5);
+          } else if (!prog.powerOn) {
+            this.showToast('Нет электричества', 'Сначала включите щиток в кладовке.', 'warn', 3.8);
+          } else if (!prog.keys.iron) {
+            this.showToast('Замок заперт', 'Нужен железный ключ — проверьте ванную.', 'warn', 3.8);
+          } else {
+            d.locked = false;
+            d.isOpen = true;
+            prog.unlockedVeranda = true;
+            this.world.rebuildGeometry();
+            moveMimicToVerandaSilhouette(this.state);
+            this.audio.playUnlock();
+            this.showToast('Веранда открыта', 'За стеклянной дверью кто-то стоит…', 'key', 4.8);
+          }
+          return;
+        }
+      }
+
+      d.isOpen = !d.isOpen;
+      this.world.rebuildGeometry();
+      this.audio.playDoorCreak(0.8);
+      if (d.id === 'door_bedroom' && !prog.mimicAwakened && d.isOpen) {
+        awakenMimic(this.state);
+      }
+      return;
+    }
+
+    if (near.kind === 'item') {
+      const item = near.ref;
+
+      if (item.type === 'clue') {
+        const clue = CLUES_BY_ID[item.clueId];
+        if (!prog.cluesFound.includes(item.clueId)) {
+          prog.cluesFound.push(item.clueId);
+          this.audio.playPickup('clue');
+        }
+        if (item.clueId === 'jacket_phone') {
+          prog.checkedJacket = true;
+          awakenMimic(this.state);
+          this.state.atmosphere.bedroomNightlight = 0.25;
+        }
+        this.state.activeNote = clue;
+        this.state.phase = GAME_PHASE.NOTE;
+        this.state.input.keys.clear();
+        this.ui.syncPhase(this.state);
+        this.ui.renderNote(clue);
+        return;
+      }
+
+      if (item.type === 'key') {
+        prog.keys[item.keyId] = true;
+        prog.pickupsTaken.push(item.id);
+        this.audio.playPickup('key');
+        if (item.keyId === 'copper') {
+          this.showToast('Найден медный ключ', 'Им открывается кладовка справа по коридору.', 'key', 4.5);
+        } else {
+          this.showToast('Найден железный ключ', 'Он подходит к двери веранды.', 'key', 4.5);
+        }
+        return;
+      }
+
+      if (item.type === 'battery') {
+        if (p.battery >= p.maxBattery) {
+          this.showToast('Заряд уже полный', 'Батарейка оставлена про запас.', 'neutral', 2.4);
+          return;
+        }
+        p.battery = Math.min(p.maxBattery, p.battery + item.amount);
+        prog.pickupsTaken.push(item.id);
+        this.audio.playPickup('battery');
+        this.showToast(`+${item.amount}% к фонарику`, `Текущий заряд: ${Math.round(p.battery)}%`, 'neutral', 2.8);
+        return;
+      }
+
+      if (item.type === 'breaker') {
+        if (!prog.powerOn) {
+          prog.powerOn = true;
+          this.audio.playBreakerThrow();
+          this.audio.playThunder(0.95);
+          this.state.atmosphere.lightningFlash = 0.9;
+          this.state.screenShake = 0.6;
+          awakenMimic(this.state);
+          this.showToast(
+            'Электричество восстановлено!',
+            'Лампочки гудят. Замок на веранде теперь можно открыть железным ключом.',
+            'power',
+            5.2
+          );
+        } else {
+          this.showToast('Щиток уже включён', 'Напряжение подано на веранду.', 'neutral', 2.5);
+        }
+        return;
+      }
+
+      if (item.type === 'veranda_main') {
+        prog.dialogueStarted = true;
+        this.state.phase = GAME_PHASE.DIALOGUE;
+        this.state.input.keys.clear();
+        this.ui.syncPhase(this.state);
+        this.ui.renderVerificationDialogue(this.state);
+        return;
+      }
+
+      if (item.type === 'veranda_niche') {
+        if (prog.mimicExposed) {
+          this.triggerEnding('good');
+        } else {
+          this.audio.playDoorKnock();
+          this.showToast(
+            'Тихий шёпот изнутри…',
+            '«…не шуми… сначала проверь, кто стучит в стекло…»',
+            'clue',
+            4.6
+          );
+        }
+        return;
+      }
+
+      if (item.type === 'veranda_escape') {
+        this.triggerEnding('alone');
+        return;
+      }
+    }
+  }
+
+  askVerificationQuestion(qId) {
+    if (!this.state.progress.dialogueAskedIds.includes(qId)) {
+      this.state.progress.dialogueAskedIds.push(qId);
+      this.audio.playMimicWhisper(0.42);
+    }
+    this.ui.renderVerificationDialogue(this.state);
+  }
+
+  exposeMimicAndPromptNiche() {
+    this.state.progress.mimicExposed = true;
+    this.audio.playUnlock();
+    this.triggerEnding('good');
+  }
+
+  onPlayerCaught() {
+    if (this.state.phase !== GAME_PHASE.PLAYING) return;
+    this.audio.playSting();
+    this.state.screenShake = 1.4;
+    this.state.damageFlash = 1.0;
+
+    if (this.state.composure > 1) {
+      // Первая поимка — Глеб отбивается яркой вспышкой фонарика
+      this.state.composure -= 1;
+      this.state.mimic.state = 'stunned';
+      this.state.mimic.stunTimer = 3.8;
+      this.state.mimic.awareness = 0;
+      const dx = this.state.mimic.x - this.state.player.x;
+      const dy = this.state.mimic.y - this.state.player.y;
+      const len = Math.max(1, Math.hypot(dx, dy));
+      this.state.mimic.x += (dx / len) * 52;
+      this.state.mimic.y += (dy / len) * 52;
+      resolveCircleCollisions(this.state.mimic, this.world.solidRects);
+      this.showToast(
+        'Вы успели отбиться!',
+        'Бегите и прячьтесь в шкаф или под кровать [E]!',
+        'warn',
+        4.2
+      );
+      return;
+    }
+
+    this.state.composure = 0;
+    this.triggerEnding('bad_caught');
+  }
+
+  triggerEnding(endingId) {
+    this.state.endingId = endingId;
+    this.state.phase = GAME_PHASE.ENDING;
+    this.state.input.keys.clear();
+
+    if (endingId === 'good') {
+      this.audio.playWarmEndingChord();
+    } else if (endingId === 'alone') {
+      this.audio.playAloneEnding();
+    } else {
+      this.audio.playSting();
+    }
+
+    this.ui.syncPhase(this.state);
+    this.ui.renderEnding(this.state);
+  }
+
+  update(dt) {
+    const s = this.state;
+    s.time += dt;
+
+    // Дождь и молнии идут даже на стартовом экране для атмосферы
+    this.renderer.update(dt);
+    this.lighting.updateDust(dt);
+    this.updateStorm(dt);
+
+    if (s.phase !== GAME_PHASE.PLAYING) {
+      // Плавное затухание вспышек
+      s.screenShake = Math.max(0, s.screenShake - dt * 3);
+      s.damageFlash = Math.max(0, s.damageFlash - dt * 2.5);
+      return;
+    }
+
+    s.elapsedRunTime += dt;
+    s.screenShake = Math.max(0, s.screenShake - dt * 3.5);
+    s.damageFlash = Math.max(0, s.damageFlash - dt * 2.2);
+
+    if (s.toast.timer > 0) {
+      s.toast.timer = Math.max(0, s.toast.timer - dt);
+    }
+
+    // Постепенное угасание ночника в спальне
+    if (s.progress.checkedJacket && s.atmosphere.bedroomNightlight > 0.14) {
+      s.atmosphere.bedroomNightlight = Math.max(0.14, s.atmosphere.bedroomNightlight - dt * 0.08);
+    }
+
+    this.updatePlayer(dt);
+    this.updateFlashlight(dt);
+
+    // Обновление ИИ мимика
+    updateMimicAI(s, dt, this.world, this.audio, {
+      onPlayerCaught: () => this.onPlayerCaught(),
+    });
+
+    // Напряжение (зависит от близости мимика и темноты)
+    this.updateTension(dt);
+    this.audio.updateHeartbeat(dt, s.atmosphere.tension);
+
+    // Поиск ближайшего интерактивного объекта
+    s.nearestInteractable = this.findNearestInteractable();
+
+    // Плавное слежение камеры
+    const targetCamX = Math.max(
+      this.viewW / 2 - 120,
+      Math.min(WORLD_WIDTH - this.viewW / 2 + 120, s.player.x)
+    );
+    const targetCamY = Math.max(
+      this.viewH / 2 - 100,
+      Math.min(WORLD_HEIGHT - this.viewH / 2 + 100, s.player.y)
+    );
+    // Если экран больше карты — центрируем дом
+    const cx = this.viewW >= WORLD_WIDTH ? WORLD_WIDTH / 2 : targetCamX;
+    const cy = this.viewH >= WORLD_HEIGHT ? WORLD_HEIGHT / 2 : targetCamY;
+    const smooth = 1 - Math.exp(-8.5 * dt);
+    s.camera.x += (cx - s.camera.x) * smooth;
+    s.camera.y += (cy - s.camera.y) * smooth;
+
+    this.ui.updateHUD(s);
+  }
+
+  updateStorm(dt) {
+    const atm = this.state.atmosphere;
+    atm.lightningFlash = Math.max(0, atm.lightningFlash - dt * 2.1);
+
+    atm.nextLightning -= dt;
+    if (atm.nextLightning <= 0) {
+      atm.lightningFlash = 0.72 + Math.random() * 0.28;
+      atm.thunderPending = 0.55 + Math.random() * 1.1;
+      atm.thunderIntensity = 0.55 + Math.random() * 0.45;
+      atm.nextLightning = 13 + Math.random() * 14;
+    }
+
+    if (atm.thunderPending > 0) {
+      atm.thunderPending -= dt;
+      if (atm.thunderPending <= 0) {
+        this.audio.playThunder(atm.thunderIntensity);
+      }
+    }
+  }
+
+  updatePlayer(dt) {
+    const p = this.state.player;
+    const keys = this.state.input.keys;
+
+    // Поворот фонарика за курсором мыши
+    if (this.state.input.hasMouseMoved) {
+      const worldMouseX = this.state.input.mouseScreenX + (this.state.camera.x - this.viewW / 2);
+      const worldMouseY = this.state.input.mouseScreenY + (this.state.camera.y - this.viewH / 2);
+      p.targetAngle = Math.atan2(worldMouseY - p.y, worldMouseX - p.x);
+      let diff = p.targetAngle - p.angle;
+      while (diff > Math.PI) diff -= Math.PI * 2;
+      while (diff < -Math.PI) diff += Math.PI * 2;
+      p.angle += diff * Math.min(1, dt * 16);
+    }
+
+    if (p.hidingInId) {
+      p.isMoving = false;
+      p.noiseLevel = 0;
+      p.stamina = Math.min(p.maxStamina, p.stamina + dt * 22);
+      if (p.stamina > 28) p.exhausted = false;
+      return;
+    }
+
+    let ix = 0;
+    let iy = 0;
+    if (keys.has('KeyW') || keys.has('ArrowUp')) iy -= 1;
+    if (keys.has('KeyS') || keys.has('ArrowDown')) iy += 1;
+    if (keys.has('KeyA') || keys.has('ArrowLeft')) ix -= 1;
+    if (keys.has('KeyD') || keys.has('ArrowRight')) ix += 1;
+
+    p.isMoving = ix !== 0 || iy !== 0;
+
+    const wantSprint = keys.has('ShiftLeft') || keys.has('ShiftRight');
+    p.isSprinting = p.isMoving && wantSprint && !p.exhausted && p.stamina > 1;
+
+    if (p.isSprinting) {
+      p.stamina = Math.max(0, p.stamina - dt * 26);
+      if (p.stamina <= 0.5) p.exhausted = true;
+    } else {
+      p.stamina = Math.min(p.maxStamina, p.stamina + dt * (p.isMoving ? 10 : 20));
+      if (p.exhausted && p.stamina >= 28) p.exhausted = false;
+    }
+
+    if (p.isMoving) {
+      const len = Math.hypot(ix, iy);
+      ix /= len;
+      iy /= len;
+      const spd = p.isSprinting ? p.speedSprint : p.speedWalk;
+      p.x += ix * spd * dt;
+      p.y += iy * spd * dt;
+
+      resolveCircleCollisions(p, this.world.solidRects);
+
+      // Если мышь не двигалась — поворачиваемся по движению
+      if (!this.state.input.hasMouseMoved) {
+        p.angle = Math.atan2(iy, ix);
+      }
+
+      p.bobPhase += dt * (p.isSprinting ? 13 : 8.5);
+      p.noiseLevel = p.isSprinting ? 0.92 : 0.24;
+
+      p.stepTimer -= dt;
+      if (p.stepTimer <= 0) {
+        const room = getRoomAt(p.x, p.y);
+        this.audio.playFootstep(p.isSprinting, room.floor);
+        p.stepTimer = p.isSprinting ? 0.28 : 0.44;
+      }
+    } else {
+      p.noiseLevel = Math.max(0, p.noiseLevel - dt * 2.5);
+      p.stepTimer = 0.08;
+    }
+
+    const room = getRoomAt(p.x, p.y);
+    p.currentRoom = room.id;
+    this.state.roomDisplayName = room.name;
+
+    // Пробуждаем мимика, как только Глеб выходит из спальни в коридор
+    if (room.id !== 'bedroom' && !this.state.progress.mimicAwakened) {
+      awakenMimic(this.state);
+    }
+
+    // Если открыли веранду и вошли внутрь — переводим мимика на крыльцо за стекло
+    if (this.state.progress.unlockedVeranda && room.id === 'veranda' && !this.state.mimic.verandaSilhouette) {
+      moveMimicToVerandaSilhouette(this.state);
+    }
+  }
+
+  updateFlashlight(dt) {
+    const p = this.state.player;
+    if (p.flashlightOn && !p.hidingInId && p.battery > 0) {
+      // Комфортный расход заряда (~2.5 мин на полном заряде + 5 батареек)
+      p.battery = Math.max(0, p.battery - dt * 0.68);
+      if (p.battery <= 0) {
+        p.flashlightOn = false;
+        this.audio.playFlashlightClick(false);
+        this.showToast('Фонарик погас', 'Нужна батарейка!', 'warn', 3.5);
+      }
+    }
+
+    // Мерцание при низком заряде или близости мимика
+    const mDist = this.state.mimic.active ? Math.hypot(this.state.mimic.x - p.x, this.state.mimic.y - p.y) : 999;
+    let flicker = 1;
+    if (p.battery < 22 && Math.sin(this.state.time * 23) > 0.78) {
+      flicker *= 0.42;
+    }
+    if (mDist < 220 && Math.random() < dt * 7.5) {
+      flicker *= 0.35;
+    }
+    p.flashlightFlicker += (flicker - p.flashlightFlicker) * Math.min(1, dt * 18);
+  }
+
+  updateTension(dt) {
+    const s = this.state;
+    const p = s.player;
+    const m = s.mimic;
+    const atm = s.atmosphere;
+
+    const inDark = (!p.flashlightOn || p.battery <= 0) && !s.progress.powerOn;
+    if (inDark) {
+      atm.darknessTime = Math.min(25, atm.darknessTime + dt);
+    } else {
+      atm.darknessTime = Math.max(0, atm.darknessTime - dt * 2.2);
+    }
+
+    let targetTension = 0.14 + Math.min(0.32, atm.darknessTime * 0.025);
+    if (m.active && !m.verandaSilhouette) {
+      const dist = Math.hypot(p.x - m.x, p.y - m.y);
+      if (dist < 420) {
+        targetTension += (1 - dist / 420) * 0.52;
+      }
+      if (m.state === 'chase') {
+        targetTension = Math.max(targetTension, 0.9);
+      }
+    } else if (m.verandaSilhouette && p.currentRoom === 'veranda') {
+      targetTension = 0.62;
+    }
+
+    targetTension = Math.max(0.1, Math.min(1, targetTension));
+    atm.tension += (targetTension - atm.tension) * Math.min(1, dt * 1.9);
+  }
+
+  render() {
+    this.renderer.renderWorld(this.ctx, this.viewW, this.viewH, this.state, this.world);
+    this.lighting.renderLighting(this.ctx, this.viewW, this.viewH, this.state, this.world.occluders);
+    this.renderer.renderWorldPrompts(this.ctx, this.viewW, this.viewH, this.state);
+  }
+
+  loop(now) {
+    const rawDt = (now - this.lastTime) / 1000;
+    this.lastTime = now;
+    const dt = Math.min(0.05, Math.max(0.001, rawDt));
+
+    this.update(dt);
+    this.render();
+    this.rafId = requestAnimationFrame(this.loop);
+  }
+}
+
+
+/* ===== src/main.js ===== */
+
+window.addEventListener('DOMContentLoaded', () => {
+  const canvas = document.getElementById('game-canvas');
+  if (!canvas) {
+    console.error('Canvas #game-canvas not found');
+    return;
+  }
+  const game = new HorrorGame(canvas);
+  // Лёгкий доступ для отладки и автопроверки без загрязнения глобальной области
+  window.__NE_OTKRYVAI_GAME__ = game;
+});
+
+
+})();
+</script>
+</body>
+</html>

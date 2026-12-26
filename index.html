@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Не открывай, это я</title>
+  <meta name="description" content="Атмосферная 2D психологическая хоррор-игра на русском языке о Глебе, Лёне и голосе из темноты загородного дома." />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230c1015'/%3E%3Cpath d='M9 24V8h14v16H9z' fill='%2329201a' stroke='%23e2b96d' stroke-width='1.5'/%3E%3Ccircle cx='19.5' cy='16' r='1.7' fill='%23e2b96d'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <canvas id="game-canvas" aria-label="Игровое поле"></canvas>
+
+  <!-- Постоянные кнопки в углу экрана -->
+  <div class="top-controls">
+    <button id="btn-phone" class="icon-btn" type="button" title="Открыть телефон (Tab / I)">📱 Телефон</button>
+    <button id="btn-mute" class="icon-btn" type="button" aria-pressed="false" title="Включить или выключить звук (M)">🔊 Звук вкл</button>
+  </div>
+
+  <!-- Стартовый экран -->
+  <section id="start-screen" class="overlay-screen" aria-label="Начало игры">
+    <div class="start-card">
+      <p class="start-kicker">Психологический хоррор • Загородный дом</p>
+      <h1 class="start-title">Не открывай, это я</h1>
+      <p class="start-lead">
+        Ночью начинается гроза и гаснет свет. Глеб просыпается в спальне один: на кровати осталась лишь тёплая куртка Лёни и разряжающийся телефон. Из темноты дома уже зовёт знакомый голос — но действительно ли это он?
+      </p>
+      <div class="controls-grid">
+        <span><kbd>WASD</kbd> / <kbd>↑↓←→</kbd> Движение</span>
+        <span><kbd>Мышь</kbd> Направление фонарика</span>
+        <span><kbd>F</kbd> / клик — Вкл/выкл свет</span>
+        <span><kbd>E</kbd> Двери, улики, укрытия</span>
+        <span><kbd>Shift</kbd> Быстрый шаг (громче)</span>
+        <span><kbd>Tab</kbd> / <kbd>I</kbd> Телефон и улики</span>
+      </div>
+      <button id="btn-start" class="btn btn-primary btn-start" type="button">Начать</button>
+    </div>
+  </section>
+
+  <!-- Минималистичный HUD -->
+  <div id="hud" class="hud hidden">
+    <div class="hud-top-left">
+      <div class="hud-objective-card">
+        <div class="hud-room-line">
+          <span id="hud-room">Спальня</span>
+          <span>Улики: <strong id="hud-clues">0 / 6</strong></span>
+        </div>
+        <div id="hud-objective" class="hud-objective-text">Осмотрите куртку Лёни и телефон у кровати</div>
+      </div>
+      <div id="hud-keys" class="hud-keys-row"></div>
+    </div>
+
+    <div class="hud-bottom-left">
+      <div class="meter-row">
+        <div class="meter-head">
+          <span>Фонарик</span>
+          <span id="hud-battery-pct">100%</span>
+        </div>
+        <div class="meter-track">
+          <div id="hud-battery-bar" class="meter-fill battery" style="width: 100%"></div>
+        </div>
+      </div>
+      <div class="meter-row">
+        <div class="meter-head">
+          <span>Выносливость</span>
+        </div>
+        <div class="meter-track">
+          <div id="hud-stamina-bar" class="meter-fill stamina" style="width: 100%"></div>
+        </div>
+      </div>
+      <div class="hud-meta-row">
+        <span>Выдержка</span>
+        <div id="hud-composure" class="composure-dots"></div>
+      </div>
+    </div>
+
+    <div id="whisper-overlay" class="whisper-overlay hidden"></div>
+
+    <div id="toast" class="toast hidden" data-tone="neutral">
+      <div id="toast-title" class="toast-title"></div>
+      <div id="toast-sub" class="toast-sub"></div>
+    </div>
+  </div>
+
+  <!-- Телефон: переписка, улики и задачи -->
+  <div id="phone-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="Телефон Глеба">
+    <div class="phone-frame">
+      <div class="phone-status">
+        <span>НЕТ СЕТИ • 22:12</span>
+        <span>11% ▮</span>
+      </div>
+      <div class="modal-header">
+        <strong>Телефон Глеба</strong>
+        <button id="btn-phone-close" class="modal-close" type="button">Закрыть [Esc]</button>
+      </div>
+      <div class="phone-tabs">
+        <button class="phone-tab active" type="button" data-phone-tab="chat">Переписка</button>
+        <button class="phone-tab" type="button" data-phone-tab="clues">Улики</button>
+        <button class="phone-tab" type="button" data-phone-tab="tasks">Задачи</button>
+      </div>
+      <div id="phone-body" class="phone-body"></div>
+    </div>
+  </div>
+
+  <!-- Чтение записки / найденной улики -->
+  <div id="note-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="Записка">
+    <div class="note-card">
+      <div class="modal-header">
+        <div>
+          <div id="note-location" class="note-loc"></div>
+          <h2 id="note-title" class="note-title"></h2>
+        </div>
+        <button id="btn-note-close" class="modal-close" type="button">Закрыть [E]</button>
+      </div>
+      <div id="note-content" class="note-content"></div>
+      <div id="note-fact" class="note-fact"></div>
+    </div>
+  </div>
+
+  <!-- Финальная проверка у застеклённой двери на веранде -->
+  <div id="dialogue-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="Разговор у двери">
+    <div class="dialogue-card">
+      <div class="modal-header">
+        <h2 class="dialogue-title">Силуэт за застеклённой дверью</h2>
+        <button id="btn-dialogue-close" class="modal-close" type="button">Отойти [Esc]</button>
+      </div>
+      <div id="dialogue-log" class="dialogue-log"></div>
+      <div id="dialogue-questions" class="dialogue-questions"></div>
+      <div id="dialogue-actions" class="dialogue-actions"></div>
+    </div>
+  </div>
+
+  <!-- Экран концовки -->
+  <section id="ending-screen" class="overlay-screen hidden" data-tone="good" aria-label="Финал">
+    <div class="ending-card">
+      <div id="ending-badge" class="ending-badge"></div>
+      <h2 id="ending-title" class="ending-title"></h2>
+      <p id="ending-subtitle" class="ending-subtitle"></p>
+      <div id="ending-text" class="ending-text"></div>
+      <div id="ending-stats" class="ending-stats"></div>
+      <button id="btn-restart" class="btn btn-primary" type="button">Сыграть ещё раз</button>
+    </div>
+  </section>
+
+  <script type="module" src="src/main.js"></script>
+</body>
+</html>
